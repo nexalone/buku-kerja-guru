@@ -90,6 +90,20 @@ td.n,th.n{text-align:center}
 .masuk h1{color:var(--hijau);font-size:1.4rem;margin-bottom:4px}
 .pin{font:700 1.8rem ui-monospace,monospace;letter-spacing:.2em;background:var(--hijau-muda);padding:12px;text-align:center;border-radius:10px;margin:12px 0}
 .catatan{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:10px 0}
+/* absensi satu per satu */
+#absArea{scroll-margin-top:58px}
+.satu .prog{height:8px;background:#e3ebe7;border-radius:99px;overflow:hidden;margin:6px 0 0}
+.satu .bar{height:100%;background:var(--hijau);transition:width .15s}
+.satu .nama{font-size:clamp(2rem,9vw,2.9rem);font-weight:800;line-height:1.15;text-align:center;margin:26px 0 4px;word-break:break-word;color:var(--teks)}
+.satu .nis{text-align:center;color:var(--redup);font-size:1rem}
+.satu .tombol{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.satu .tombol button{min-height:104px;border-radius:18px;border:0;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;-webkit-tap-highlight-color:transparent}
+.satu .tombol button b{font-size:2.6rem;line-height:1}
+.satu .tombol button small{font-size:.95rem;opacity:.95;font-weight:600}
+.satu .tombol button[data-s=H]{background:var(--H)} .satu .tombol button[data-s=S]{background:var(--S)}
+.satu .tombol button[data-s=I]{background:var(--I)} .satu .tombol button[data-s=A]{background:var(--A)}
+.satu .tombol button.on{outline:5px solid var(--teks);outline-offset:2px}
+.satu .tombol button:active{transform:scale(.97)}
 @media print{
   .hdr,nav,.tabs,.btn,.noprint,.chips,#toast{display:none!important}
   body{background:#fff} main{padding:0;max-width:none} .kartu{border:0;padding:0}
@@ -300,7 +314,8 @@ function dariJadwal(tujuan, id) {
 /* ---------- absensi ---------- */
 VIEWS.absensi = async function () {
   var c = S.ctx.absensi = S.ctx.absensi || { tab: 'input', tanggal: hariIni(), kelas: '', mapel: '', jam: '', data: {}, tersimpan: false };
-  if (c.tab === 'input') await absMuat(); else absRekapForm();
+  if (!c.mode) c.mode = bacaLokal('absMode') === 'satu' ? 'satu' : 'daftar';
+  if (c.tab === 'input') { await absMuat(); if (c.mode === 'satu' && c.kelas && siswaKelas(c.kelas).length) absFokus(); } else absRekapForm();
 };
 function absTab(t) { S.ctx.absensi.tab = t; VIEWS.absensi(); }
 var absSeq = 0;
@@ -311,7 +326,8 @@ async function absMuat() {
   }
   if (seq !== absSeq) return;
   c.tersimpan = !!ada; c.data = {};
-  siswaKelas(c.kelas).forEach(function (s) { c.data[s.id] = (ada && ada[s.id]) || 'H'; });
+  c.idx = 0; c.dicek = {};
+  siswaKelas(c.kelas).forEach(function (s) { c.data[s.id] = (ada && ada[s.id]) || 'H'; if (ada) c.dicek[s.id] = 1; });
   absRender();
 }
 function absUbah(k, v) { S.ctx.absensi[k] = v; absMuat(); }
@@ -320,7 +336,7 @@ function absPilih(id) {
   c.kelas = j.kelas; c.mapel = j.mapel; c.jam = j.jam; absMuat();
 }
 function absSet(id, s) {
-  var c = S.ctx.absensi; c.data[id] = s; c.tersimpan = false;
+  var c = S.ctx.absensi; c.data[id] = s; c.dicek = c.dicek || {}; c.dicek[id] = 1; c.tersimpan = false;
   var row = document.querySelector('[data-sid="' + id + '"]');
   if (row) row.querySelectorAll('.st button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
   absRingkas();
@@ -332,29 +348,82 @@ function absRingkas() {
   var el = $('absRingkas');
   if (el) el.innerHTML = ['H', 'S', 'I', 'A'].map(function (k) { return '<span style="background:var(--' + k + ')">' + { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' }[k] + ' ' + n[k] + '</span>'; }).join('');
 }
-function absRender() {
-  var c = S.ctx.absensi, sis = siswaKelas(c.kelas), kl = kelasAda();
-  var daftar = !c.kelas ? '<div class="kosong">Pilih kelas untuk menampilkan daftar siswa.</div>' :
-    !sis.length ? '<div class="kosong">Belum ada siswa di kelas ' + h(c.kelas) + '. Minta admin mengimpor data siswa.</div>' :
+function absDaftarHtml(sis) {
+  var c = S.ctx.absensi;
+  return '<div class="baris" style="align-items:center"><div id="absRingkas" class="ring" style="margin:0"></div><div class="kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc sek" onclick="absSemua(\'H\')">Semua hadir</button></div></div>' +
+    (c.tersimpan ? '<div class="catatan">Absensi sesi ini sudah tersimpan. Ubah lalu simpan untuk memperbarui.</div>' : '') +
     sis.map(function (s, i) {
       return '<div class="sis" data-sid="' + s.id + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + h(s.nama) + '<small>' + h(s.nis) + (s.jk ? ' · ' + h(s.jk) : '') + '</small></span><span class="st">' +
         ['H', 'S', 'I', 'A'].map(function (k) { return '<button data-s="' + k + '" class="' + (c.data[s.id] === k ? 'on' : '') + '" onclick="absSet(\'' + s.id + '\',\'' + k + '\')">' + k + '</button>'; }).join('') + '</span></div>';
-    }).join('');
+    }).join('') +
+    '<button class="btn" style="width:100%;margin-top:14px" onclick="absSimpan()">Simpan absensi</button>';
+}
+var NAMA_STATUS = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
+function absSatuHtml(sis) {
+  var c = S.ctx.absensi, n = sis.length, i = c.idx, kepala = '<div id="absRingkas" class="ring" style="margin:0 0 10px"></div>' +
+    (c.tersimpan ? '<div class="catatan">Absensi sesi ini sudah tersimpan. Ubah lalu simpan untuk memperbarui.</div>' : '');
+  if (i >= n) {
+    var tdk = sis.filter(function (s) { return c.data[s.id] !== 'H'; });
+    return kepala + '<div class="satu"><div class="prog"><div class="bar" style="width:100%"></div></div><h3 style="margin:18px 0 10px;text-align:center">Semua siswa sudah dicek</h3>' +
+      (tdk.length ? '<div class="kecil redup" style="margin-bottom:4px">Tidak hadir (' + tdk.length + '):</div>' + tdk.map(function (s) {
+        return '<div class="sis"><span class="nm">' + h(s.nama) + '</span><span class="lencana" style="color:#fff;background:var(--' + c.data[s.id] + ')">' + NAMA_STATUS[c.data[s.id]] + '</span></div>';
+      }).join('') : '<div class="kosong">Semua siswa hadir.</div>') +
+      '<div class="baris" style="margin-top:16px"><button class="btn sek" onclick="absMundur()">◀ Sebelumnya</button><button class="btn" onclick="absSimpan()">Simpan absensi</button></div></div>';
+  }
+  var s = sis[i];
+  return kepala + '<div class="satu"><div class="kecil redup" style="text-align:center">Siswa ' + (i + 1) + ' dari ' + n + '</div><div class="prog"><div class="bar" style="width:' + (i * 100 / n) + '%"></div></div>' +
+    '<div class="nama">' + h(s.nama) + '</div><div class="nis">' + h(s.nis) + '</div>' +
+    '<div class="tombol">' + ['H', 'S', 'I', 'A'].map(function (k) {
+      return '<button data-s="' + k + '" class="' + (c.dicek[s.id] && c.data[s.id] === k ? 'on' : '') + '" onclick="absSatu(\'' + k + '\')"><b>' + k + '</b><small>' + NAMA_STATUS[k] + '</small></button>';
+    }).join('') + '</div>' +
+    '<div class="baris" style="margin-top:16px"><button class="btn sek"' + (i === 0 ? ' disabled style="opacity:.4"' : '') + ' onclick="absMundur()">◀ Sebelumnya</button><button class="btn sek" onclick="absLewati()">Lewati ▶</button></div>' +
+    '<div class="kecil redup noprint" style="text-align:center;margin-top:10px">Ketuk H / S / I / A, lalu otomatis pindah ke siswa berikutnya. Lewati = tetap Hadir.</div></div>';
+}
+function absArea() {
+  var c = S.ctx.absensi, sis = siswaKelas(c.kelas), el = $('absArea');
+  if (!el) return;
+  if (!c.kelas) { el.innerHTML = '<div class="kosong">Pilih kelas untuk menampilkan daftar siswa.</div>'; return; }
+  if (!sis.length) { el.innerHTML = '<div class="kosong">Belum ada siswa di kelas ' + h(c.kelas) + '. Pastikan kelas ini ada di data siswa.</div>'; return; }
+  if (c.idx === undefined || c.idx > sis.length) c.idx = 0;
+  el.innerHTML = '<div class="tabs noprint" style="margin:0 0 12px">' + [['daftar', 'Daftar semua siswa'], ['satu', 'Satu per satu']].map(function (m) {
+    return '<button class="' + (c.mode === m[0] ? 'on' : '') + '" onclick="absMode(\'' + m[0] + '\')">' + m[1] + '</button>';
+  }).join('') + '</div>' + (c.mode === 'satu' ? absSatuHtml(sis) : absDaftarHtml(sis));
+  absRingkas();
+}
+function absFokus() { var el = $('absArea'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }
+function absMode(m) { var c = S.ctx.absensi; c.mode = m; simpanLokal('absMode', m); absArea(); if (m === 'satu') absFokus(); }
+function absSatu(st) {
+  var c = S.ctx.absensi, s = siswaKelas(c.kelas)[c.idx];
+  if (!s) return;
+  c.data[s.id] = st; c.dicek[s.id] = 1; c.tersimpan = false; c.idx++;
+  absArea();
+}
+function absMundur() { var c = S.ctx.absensi; if (c.idx > 0) { c.idx--; absArea(); } }
+function absLewati() { var c = S.ctx.absensi; if (c.idx < siswaKelas(c.kelas).length) { c.idx++; absArea(); } }
+document.addEventListener('keydown', function (e) {
+  var c = S.ctx.absensi;
+  if (S.view !== 'absensi' || !c || c.tab !== 'input' || c.mode !== 'satu' || !$('modal').hidden) return;
+  if (e.target && e.target.closest && e.target.closest('input,select,textarea')) return;
+  var k = String(e.key).toUpperCase();
+  if (k.length === 1 && 'HSIA'.indexOf(k) >= 0) absSatu(k);
+  else if (e.key === 'ArrowLeft') absMundur();
+  else if (e.key === 'ArrowRight') absLewati();
+});
+function absRender() {
+  var c = S.ctx.absensi, kl = kelasAda();
   main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'input', 'absTab') +
     '<div class="kartu"><div class="baris"><div><label>Tanggal</label><input type="date" value="' + c.tanggal + '" onchange="absUbah(\'tanggal\',this.value)"></div>' +
     '<div><label>Kelas</label><select onchange="absUbah(\'kelas\',this.value)">' + opsi(kl, c.kelas, '— pilih —') + '</select></div>' +
     '<div><label>Mata pelajaran</label><input list="dlMapel" value="' + h(c.mapel) + '" onchange="absUbah(\'mapel\',this.value.trim())"></div>' +
     '<div><label>Jam ke-</label><input value="' + h(c.jam) + '" placeholder="mis. 1-2" onchange="absUbah(\'jam\',this.value.trim())"></div></div>' + chips(c.tanggal, 'absPilih') + datalistMapel() + '</div>' +
-    '<div class="kartu">' + (sis.length ? '<div class="baris" style="align-items:center"><div id="absRingkas" class="ring" style="margin:0"></div><div class="kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc sek" onclick="absSemua(\'H\')">Semua hadir</button></div></div>' +
-      (c.tersimpan ? '<div class="catatan">Absensi sesi ini sudah tersimpan. Ubah lalu simpan untuk memperbarui.</div>' : '') : '') + daftar +
-    (sis.length ? '<button class="btn" style="width:100%;margin-top:14px" onclick="absSimpan()">Simpan absensi</button>' : '') + '</div>');
-  absRingkas();
+    '<div class="kartu" id="absArea"></div>');
+  absArea();
 }
 async function absSimpan() {
   var c = S.ctx.absensi;
   if (!c.mapel || !c.jam) return toast('Isi mata pelajaran dan jam ke-.', true);
   var r = await jalan(function () { return call('absensiSimpan', { tanggal: c.tanggal, kelas: c.kelas, mapel: c.mapel, jam: c.jam, data: c.data }); }, 'Absensi tersimpan.');
-  if (r) { c.tersimpan = true; absRender(); }
+  if (r) { c.tersimpan = true; absArea(); }
 }
 function absRekapForm() {
   var c = S.ctx.absensi, kl = kelasAda();
