@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buku Kerja Guru</title>
+<style>
+:root{
+  --hijau:#0f5c4d; --hijau2:#0b4439; --hijau-muda:#e3f1ed; --emas:#d99a1b;
+  --bg:#f4f6f5; --kartu:#fff; --teks:#1c2a26; --redup:#5d6d68; --garis:#d9e0dd;
+  --H:#1f8a5b; --S:#2f6fc0; --I:#c78a0a; --A:#c0392b; --r:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--teks);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.25}
+h2{font-size:1.25rem} h3{font-size:1.02rem}
+.hdr{background:var(--hijau);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.hdr .lg{flex:1;min-width:0}
+.hdr .lg b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .lg span{font-size:.78rem;opacity:.8}
+.hdr button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+nav{background:var(--hijau2);display:flex;overflow-x:auto;padding:0 8px;position:sticky;top:0;z-index:5;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;color:#cfe4de;padding:12px 14px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+nav button.on{color:#fff;border-bottom-color:var(--emas)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.baris{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.baris>*{flex:1 1 150px;min-width:0}
+.baris>.kecil{flex:0 0 auto}
+label{display:block;font-size:.8rem;color:var(--redup);margin-bottom:4px;font-weight:600}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #bcc8c3;border-radius:9px;background:#fff;min-height:42px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--hijau);outline-offset:0;border-color:var(--hijau)}
+.btn{background:var(--hijau);color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:600;min-height:42px}
+.btn:hover{background:var(--hijau2)}
+.btn.sek{background:#fff;color:var(--hijau);border:1px solid var(--hijau)}
+.btn.bhy{background:var(--A)}
+.btn.kc{padding:6px 11px;min-height:34px;font-size:.85rem}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--garis);background:#fff;border-radius:999px;padding:7px 15px;cursor:pointer}
+.tabs button.on{background:var(--hijau);color:#fff;border-color:var(--hijau)}
+.judul{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.redup{color:var(--redup)} .kecil{font-size:.84rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:1px dashed var(--hijau);background:var(--hijau-muda);color:var(--hijau2);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.85rem}
+.sis{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #edf1ef}
+.sis:last-child{border:0}
+.sis .no{width:24px;color:var(--redup);font-size:.85rem;text-align:right}
+.sis .nm{flex:1;min-width:0;font-weight:500}
+.sis .nm small{display:block;color:var(--redup);font-weight:400}
+.st{display:flex;gap:4px}
+.st button{width:38px;height:38px;border-radius:8px;border:1px solid var(--garis);background:#fff;font-weight:700;cursor:pointer;color:var(--redup)}
+.st button.on[data-s=H]{background:var(--H);color:#fff;border-color:var(--H)}
+.st button.on[data-s=S]{background:var(--S);color:#fff;border-color:var(--S)}
+.st button.on[data-s=I]{background:var(--I);color:#fff;border-color:var(--I)}
+.st button.on[data-s=A]{background:var(--A);color:#fff;border-color:var(--A)}
+.ring{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ring span{padding:4px 11px;border-radius:999px;font-weight:600;font-size:.85rem;color:#fff}
+.nl{width:78px;text-align:center;padding:8px;min-height:38px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 9px;border-bottom:1px solid #edf1ef;text-align:left;vertical-align:top}
+th{background:#f0f4f2;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--redup);position:sticky;top:0}
+td.n,th.n{text-align:center}
+.geser{overflow-x:auto;border:1px solid var(--garis);border-radius:10px;background:#fff}
+.geser table{min-width:560px}
+.lencana{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600}
+.ok{background:#d9f0e4;color:#14633f} .no2{background:#fbe0dc;color:#8e2a1e} .nt{background:#e8edeb;color:#4b5a55}
+.agenda{border-left:4px solid var(--hijau)}
+.kosong{text-align:center;color:var(--redup);padding:28px 10px}
+.hari{font-weight:700;color:var(--hijau);margin:14px 0 6px}
+.jd{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #edf1ef}
+.jd:last-child{border:0}
+.jd .jm{min-width:64px;font-weight:700;color:var(--hijau)}
+.jd .ket{flex:1;min-width:0}
+#modal{position:fixed;inset:0;background:rgba(10,25,20,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#modal[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px}
+@media(min-width:700px){#modal{align-items:center}.sheet{border-radius:16px}}
+#sibuk{position:fixed;inset:0;z-index:30;cursor:progress}
+#sibuk[hidden]{display:none}
+#sibuk i{position:absolute;top:0;left:0;height:3px;width:40%;background:var(--emas);animation:g 1s infinite ease-in-out}
+@keyframes g{0%{left:-40%}100%{left:100%}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--teks);color:#fff;padding:11px 18px;border-radius:10px;z-index:40;max-width:90vw;display:none}
+#toast.err{background:var(--A)}
+.masuk{max-width:380px;margin:9vh auto;padding:0 16px}
+.masuk .kartu{padding:24px}
+.masuk h1{color:var(--hijau);font-size:1.4rem;margin-bottom:4px}
+.pin{font:700 1.8rem ui-monospace,monospace;letter-spacing:.2em;background:var(--hijau-muda);padding:12px;text-align:center;border-radius:10px;margin:12px 0}
+.catatan{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:10px 0}
+@media print{
+  .hdr,nav,.tabs,.btn,.noprint,.chips,#toast{display:none!important}
+  body{background:#fff} main{padding:0;max-width:none} .kartu{border:0;padding:0}
+  .geser{overflow:visible;border:0}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" hidden></div>
+<div id="sibuk" hidden><i></i></div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+var S = { token: null, saya: null, set: {}, siswa: [], jadwal: [], guru: [], pendaftar: [], view: 'beranda', ctx: {} };
+var HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+var JENIS = ['Tugas', 'Harian', 'STS', 'SAS'];
+var JENIS_NAMA = { Tugas: 'Tugas', Harian: 'Ulangan Harian', STS: 'STS (Tengah Semester)', SAS: 'SAS (Akhir Semester)' };
+
+/* ---------- util ---------- */
+function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function tglStr(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function hariIni() { return tglStr(new Date()); }
+function pecahTgl(t) { var p = t.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function namaHari(t) { return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][pecahTgl(t).getDay()]; }
+var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function tglIndo(t) { var d = pecahTgl(t); return namaHari(t) + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); }
+function tglPendek(t) { var d = pecahTgl(t); return d.getDate() + ' ' + BULAN[d.getMonth()].slice(0, 3); }
+function byJam(a, b) { return parseInt(a.jam, 10) - parseInt(b.jam, 10); }
+function byNama(a, b) { return a.nama.localeCompare(b.nama, 'id'); }
+function toast(m, err) {
+  var t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.w); toast.w = setTimeout(function () { t.style.display = 'none'; }, err ? 5000 : 2500);
+}
+function simpanLokal(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function bacaLokal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function call(aksi, data) {
+  var kendali = new AbortController(), waktu = setTimeout(function () { kendali.abort(); }, 30000);
+  return fetch(window.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ aksi: aksi, token: S.token, data: data || {} }), signal: kendali.signal })
+    .then(function (r) { return r.json(); })
+    .catch(function () { throw new Error('Koneksi gagal. Periksa internet lalu coba lagi.'); })
+    .then(function (r) {
+      clearTimeout(waktu);
+      if (r && r.ok) return r.hasil;
+      if (r && r.keluar) keluar(r.pesan);
+      throw new Error(r && r.pesan ? r.pesan : 'Terjadi kesalahan.');
+    }, function (e) { clearTimeout(waktu); throw e; });
+}
+async function jalan(fn, pesan) {
+  $('sibuk').hidden = false;
+  try { var r = await fn(); if (pesan) toast(pesan); return r; }
+  catch (e) { toast(e.message, true); return undefined; }
+  finally { $('sibuk').hidden = true; }
+}
+function modal(html) { $('modal').innerHTML = '<div class="sheet">' + html + '</div>'; $('modal').hidden = false; }
+function tutup() { $('modal').hidden = true; $('modal').innerHTML = ''; }
+function tabs(daftar, aktif, fn) {
+  return '<div class="tabs">' + daftar.map(function (t) {
+    return '<button class="' + (t[0] === aktif ? 'on' : '') + '" onclick="' + fn + '(\'' + t[0] + '\')">' + h(t[1]) + '</button>';
+  }).join('') + '</div>';
+}
+function opsi(daftar, nilai, kosong) {
+  return (kosong ? '<option value="">' + h(kosong) + '</option>' : '') + daftar.map(function (x) {
+    var v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x;
+    return '<option value="' + h(v) + '"' + (v === nilai ? ' selected' : '') + '>' + h(l) + '</option>';
+  }).join('');
+}
+function unduh(nama, baris) {
+  var csv = '﻿' + baris.map(function (r) {
+    return r.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = nama; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function parseTabel(teks, kataHeader) {
+  var baris = String(teks).split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (l) {
+    var d = l.indexOf('\t') >= 0 ? '\t' : l.indexOf(';') >= 0 ? ';' : ',';
+    return l.split(d).map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
+  });
+  if (baris.length && kataHeader.test(baris[0][0])) baris.shift();
+  return baris;
+}
+function kelasAda() {
+  var o = {};
+  S.siswa.forEach(function (s) { if (s.aktif === 'ya') o[s.kelas] = 1; });
+  S.jadwal.forEach(function (j) { o[j.kelas] = 1; });
+  return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
+}
+function siswaKelas(k) { return S.siswa.filter(function (s) { return s.kelas === k && s.aktif === 'ya'; }).sort(byNama); }
+function mapelSaya() {
+  var o = {};
+  if (S.saya.mapel) S.saya.mapel.split(/[,;]/).forEach(function (m) { if (m.trim()) o[m.trim()] = 1; });
+  S.jadwal.filter(function (j) { return j.guruId === S.saya.id; }).forEach(function (j) { o[j.mapel] = 1; });
+  return Object.keys(o).sort();
+}
+function jadwalSaya(tgl) {
+  var hari = namaHari(tgl);
+  return S.jadwal.filter(function (j) { return j.guruId === S.saya.id && j.hari === hari; }).sort(byJam);
+}
+function chips(tgl, fn) {
+  var jd = jadwalSaya(tgl);
+  if (!jd.length) return '';
+  return '<div class="chips noprint"><span class="kecil redup" style="align-self:center">Dari jadwal:</span>' + jd.map(function (j) {
+    return '<button type="button" class="chip" onclick="' + fn + '(\'' + j.id + '\')">' + h(j.kelas) + ' · ' + h(j.mapel) + ' · jam ' + h(j.jam) + '</button>';
+  }).join('') + '</div>';
+}
+function datalistMapel() { return '<datalist id="dlMapel">' + mapelSaya().map(function (m) { return '<option value="' + h(m) + '">'; }).join('') + '</datalist>'; }
+function main(html) { $('main').innerHTML = html; }
+
+/* ---------- login & kerangka ---------- */
+function tampilLogin(pesan) {
+  $('app').innerHTML = '<div class="masuk"><div class="kartu"><h1>Buku Kerja Guru</h1><div class="redup" style="margin-bottom:18px">' + h(S.set.sekolah || 'SMP Negeri 1 Kaliwedi') + '</div>' +
+    (pesan ? '<div class="catatan">' + h(pesan) + '</div>' : '') +
+    '<form onsubmit="return masuk(event)"><div style="margin-bottom:12px"><label>Username</label><input id="lu" autocomplete="username" autocapitalize="none" required></div>' +
+    '<div style="margin-bottom:16px"><label>Kata sandi</label><input id="lp" type="password" autocomplete="current-password" required></div>' +
+    '<button class="btn" style="width:100%">Masuk</button></form>' +
+    '<p class="kecil" style="margin:16px 0 0;text-align:center"><a href="#" onclick="formDaftar();return false" style="color:var(--hijau);font-weight:600">Belum punya akun? Ajukan akun</a></p>' +
+    '<p class="kecil redup" style="margin:8px 0 0;text-align:center">Lupa kata sandi? Hubungi admin sekolah.</p></div></div>';
+}
+function formDaftar() {
+  $('app').innerHTML = '<div class="masuk"><div class="kartu"><h1>Ajukan akun guru</h1><div class="redup kecil" style="margin-bottom:14px">Akun aktif setelah disetujui admin.</div>' +
+    '<form onsubmit="return daftarAkun(event)">' +
+    '<div style="margin-bottom:10px"><label>Nama lengkap (dengan gelar)</label><input id="dn" required></div>' +
+    '<div class="baris" style="margin-bottom:10px"><div><label>NIP (jika ada)</label><input id="dp"></div><div><label>Mata pelajaran</label><input id="dm"></div></div>' +
+    '<div style="margin-bottom:10px"><label>Username (huruf kecil/angka, 3-20)</label><input id="du" autocapitalize="none" required pattern="[a-zA-Z0-9._\\-]{3,20}"></div>' +
+    '<div style="margin-bottom:16px"><label>Kata sandi (minimal 8 karakter)</label><input id="ds" type="password" autocomplete="new-password" minlength="8" required></div>' +
+    '<button class="btn" style="width:100%">Kirim pengajuan</button></form>' +
+    '<p class="kecil" style="margin:14px 0 0;text-align:center"><a href="#" onclick="tampilLogin();return false" style="color:var(--hijau);font-weight:600">Kembali ke halaman masuk</a></p></div></div>';
+}
+async function daftarAkun(e) {
+  e.preventDefault();
+  var r = await jalan(function () { return call('daftar', { nama: $('dn').value, nip: $('dp').value, mapel: $('dm').value, username: $('du').value, sandi: $('ds').value }); });
+  if (r) tampilLogin(r.pesan);
+  return false;
+}
+async function masuk(e) {
+  e.preventDefault();
+  var r = await jalan(function () { return call('login', { username: $('lu').value, sandi: $('lp').value }); });
+  if (!r) return false;
+  S.token = r.token; simpanLokal('tok', S.token);
+  await mulai();
+  return false;
+}
+function keluar(pesan) {
+  S.token = null; simpanLokal('tok', null); S.ctx = {};
+  tampilLogin(typeof pesan === 'string' ? pesan : '');
+}
+async function muatUlang() {
+  var d = await call('boot');
+  S.saya = d.saya; S.set = d.set; S.siswa = d.siswa; S.jadwal = d.jadwal; S.guru = d.guru; S.pendaftar = d.pendaftar || []; S.peringatan = d.peringatan || '';
+}
+async function mulai() {
+  var ok = await jalan(async function () { await muatUlang(); return true; });
+  if (!ok) { if (!S.token) return; return keluar(); }
+  kerangka();
+  if (S.saya.wajibGanti) { S.ctx.wajibGanti = true; buka('akun'); } else buka('beranda');
+}
+function menuNav() {
+  var m = [['beranda', 'Beranda'], ['absensi', 'Absensi'], ['agenda', 'Agenda'], ['nilai', 'Nilai'], ['jadwal', 'Jadwal']];
+  if (S.saya.peran === 'admin') m.push(['admin', 'Admin']);
+  m.push(['akun', 'Akun']);
+  return m;
+}
+function kerangka() {
+  $('app').innerHTML = '<div class="hdr"><div class="lg"><b>' + h(S.set.sekolah) + '</b><span>Buku Kerja Guru · ' + h(S.set.tahun) + ' ' + h(S.set.semester) + '</span></div>' +
+    '<button onclick="buka(\'akun\')">' + h(S.saya.nama.split(' ')[0]) + '</button></div>' +
+    '<nav id="nav"></nav><main id="main"></main>';
+}
+async function buka(v) {
+  if (S.saya && S.saya.wajibGanti && v !== 'akun') v = 'akun';
+  S.view = v;
+  $('nav').innerHTML = menuNav().map(function (m) { return '<button class="' + (m[0] === v ? 'on' : '') + '" onclick="buka(\'' + m[0] + '\')">' + m[1] + '</button>'; }).join('');
+  main('<div class="kosong">Memuat…</div>');
+  window.scrollTo(0, 0);
+  await VIEWS[v]();
+}
+var VIEWS = {};
+
+/* ---------- beranda ---------- */
+VIEWS.beranda = async function () {
+  var c = S.ctx.beranda = S.ctx.beranda || { tanggal: hariIni() };
+  var jd = jadwalSaya(c.tanggal);
+  var st = { absensi: [], agenda: [] };
+  try { st = await call('beranda', { tanggal: c.tanggal }); } catch (e) { if (!S.token) return; }
+  var isi = jd.length ? jd.map(function (j) {
+    var k = [j.kelas, j.mapel, j.jam].join('|');
+    var a = st.absensi.indexOf(k) >= 0, g = st.agenda.indexOf(k) >= 0;
+    return '<div class="kartu"><div class="baris" style="align-items:center"><div style="flex:2 1 180px"><b>' + h(j.kelas) + ' · ' + h(j.mapel) + '</b><div class="redup kecil">Jam ke-' + h(j.jam) + (j.mulai ? ' · ' + h(j.mulai) + '–' + h(j.selesai) : '') + '</div></div>' +
+      '<div class="kecil" style="flex:1 1 130px"><span class="lencana ' + (a ? 'ok' : 'nt') + '">Absensi ' + (a ? '✓' : 'belum') + '</span> <span class="lencana ' + (g ? 'ok' : 'nt') + '">Agenda ' + (g ? '✓' : 'belum') + '</span></div>' +
+      '<div class="kecil" style="flex:1 1 150px;display:flex;gap:6px"><button class="btn kc" onclick="dariJadwal(\'absensi\',\'' + j.id + '\')">Absen</button><button class="btn kc sek" onclick="dariJadwal(\'agenda\',\'' + j.id + '\')">Agenda</button></div></div></div>';
+  }).join('') : '<div class="kartu kosong">Tidak ada jadwal mengajar pada hari ' + namaHari(c.tanggal) + '.<br><span class="kecil">Atur jadwal di menu Jadwal.</span></div>';
+  main('<div class="judul"><div><h2>Halo, ' + h(S.saya.nama) + '</h2><div class="redup">' + tglIndo(c.tanggal) + '</div></div>' +
+    '<div><input type="date" value="' + c.tanggal + '" onchange="S.ctx.beranda.tanggal=this.value||hariIni();VIEWS.beranda()"></div></div>' +
+    (S.peringatan ? '<div class="catatan"><b>Perhatian:</b> ' + h(S.peringatan) + '</div>' : '') + '<h3 style="margin-bottom:8px">Jadwal mengajar</h3>' + isi);
+};
+function dariJadwal(tujuan, id) {
+  var j = S.jadwal.filter(function (x) { return x.id === id; })[0], t = S.ctx.beranda.tanggal;
+  if (tujuan === 'absensi') { S.ctx.absensi = { tab: 'input', tanggal: t, kelas: j.kelas, mapel: j.mapel, jam: j.jam, data: {}, tersimpan: false }; buka('absensi'); }
+  else { S.ctx.agenda = null; buka('agenda').then(function () { agendaForm(null, { tanggal: t, kelas: j.kelas, mapel: j.mapel, jam: j.jam }); }); }
+}
+
+/* ---------- absensi ---------- */
+VIEWS.absensi = async function () {
+  var c = S.ctx.absensi = S.ctx.absensi || { tab: 'input', tanggal: hariIni(), kelas: '', mapel: '', jam: '', data: {}, tersimpan: false };
+  if (c.tab === 'input') await absMuat(); else absRekapForm();
+};
+function absTab(t) { S.ctx.absensi.tab = t; VIEWS.absensi(); }
+var absSeq = 0;
+async function absMuat() {
+  var c = S.ctx.absensi, seq = ++absSeq, ada = null;
+  if (c.tanggal && c.kelas && c.mapel && c.jam) {
+    try { ada = await call('absensiAmbil', { tanggal: c.tanggal, kelas: c.kelas, mapel: c.mapel, jam: c.jam }); } catch (e) { toast(e.message, true); }
+  }
+  if (seq !== absSeq) return;
+  c.tersimpan = !!ada; c.data = {};
+  siswaKelas(c.kelas).forEach(function (s) { c.data[s.id] = (ada && ada[s.id]) || 'H'; });
+  absRender();
+}
+function absUbah(k, v) { S.ctx.absensi[k] = v; absMuat(); }
+function absPilih(id) {
+  var j = S.jadwal.filter(function (x) { return x.id === id; })[0], c = S.ctx.absensi;
+  c.kelas = j.kelas; c.mapel = j.mapel; c.jam = j.jam; absMuat();
+}
+function absSet(id, s) {
+  var c = S.ctx.absensi; c.data[id] = s; c.tersimpan = false;
+  var row = document.querySelector('[data-sid="' + id + '"]');
+  if (row) row.querySelectorAll('.st button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
+  absRingkas();
+}
+function absSemua(s) { var c = S.ctx.absensi; Object.keys(c.data).forEach(function (id) { c.data[id] = s; }); c.tersimpan = false; absRender(); }
+function absRingkas() {
+  var c = S.ctx.absensi, n = { H: 0, S: 0, I: 0, A: 0 };
+  Object.keys(c.data).forEach(function (id) { n[c.data[id]]++; });
+  var el = $('absRingkas');
+  if (el) el.innerHTML = ['H', 'S', 'I', 'A'].map(function (k) { return '<span style="background:var(--' + k + ')">' + { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' }[k] + ' ' + n[k] + '</span>'; }).join('');
+}
+function absRender() {
+  var c = S.ctx.absensi, sis = siswaKelas(c.kelas), kl = kelasAda();
+  var daftar = !c.kelas ? '<div class="kosong">Pilih kelas untuk menampilkan daftar siswa.</div>' :
+    !sis.length ? '<div class="kosong">Belum ada siswa di kelas ' + h(c.kelas) + '. Minta admin mengimpor data siswa.</div>' :
+    sis.map(function (s, i) {
+      return '<div class="sis" data-sid="' + s.id + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + h(s.nama) + '<small>' + h(s.nis) + (s.jk ? ' · ' + h(s.jk) : '') + '</small></span><span class="st">' +
+        ['H', 'S', 'I', 'A'].map(function (k) { return '<button data-s="' + k + '" class="' + (c.data[s.id] === k ? 'on' : '') + '" onclick="absSet(\'' + s.id + '\',\'' + k + '\')">' + k + '</button>'; }).join('') + '</span></div>';
+    }).join('');
+  main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'input', 'absTab') +
+    '<div class="kartu"><div class="baris"><div><label>Tanggal</label><input type="date" value="' + c.tanggal + '" onchange="absUbah(\'tanggal\',this.value)"></div>' +
+    '<div><label>Kelas</label><select onchange="absUbah(\'kelas\',this.value)">' + opsi(kl, c.kelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><input list="dlMapel" value="' + h(c.mapel) + '" onchange="absUbah(\'mapel\',this.value.trim())"></div>' +
+    '<div><label>Jam ke-</label><input value="' + h(c.jam) + '" placeholder="mis. 1-2" onchange="absUbah(\'jam\',this.value.trim())"></div></div>' + chips(c.tanggal, 'absPilih') + datalistMapel() + '</div>' +
+    '<div class="kartu">' + (sis.length ? '<div class="baris" style="align-items:center"><div id="absRingkas" class="ring" style="margin:0"></div><div class="kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc sek" onclick="absSemua(\'H\')">Semua hadir</button></div></div>' +
+      (c.tersimpan ? '<div class="catatan">Absensi sesi ini sudah tersimpan. Ubah lalu simpan untuk memperbarui.</div>' : '') : '') + daftar +
+    (sis.length ? '<button class="btn" style="width:100%;margin-top:14px" onclick="absSimpan()">Simpan absensi</button>' : '') + '</div>');
+  absRingkas();
+}
+async function absSimpan() {
+  var c = S.ctx.absensi;
+  if (!c.mapel || !c.jam) return toast('Isi mata pelajaran dan jam ke-.', true);
+  var r = await jalan(function () { return call('absensiSimpan', { tanggal: c.tanggal, kelas: c.kelas, mapel: c.mapel, jam: c.jam, data: c.data }); }, 'Absensi tersimpan.');
+  if (r) { c.tersimpan = true; absRender(); }
+}
+function absRekapForm() {
+  var c = S.ctx.absensi, kl = kelasAda();
+  main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'rekap', 'absTab') +
+    '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select id="rk">' + opsi(kl, c.rkKelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><input id="rm" list="dlMapel" value="' + h(c.rkMapel || '') + '"></div>' +
+    '<div class="kecil"><button class="btn" onclick="absRekap()">Tampilkan</button></div></div>' + datalistMapel() + '</div><div id="hasil"></div>');
+  if (c.rkKelas && c.rkMapel) absRekap();
+}
+async function absRekap() {
+  var c = S.ctx.absensi; c.rkKelas = $('rk').value; c.rkMapel = $('rm').value.trim();
+  if (!c.rkKelas || !c.rkMapel) return toast('Pilih kelas dan isi mata pelajaran.', true);
+  var d = await jalan(function () { return call('absensiRekap', { kelas: c.rkKelas, mapel: c.rkMapel }); });
+  if (!d) return;
+  var sis = siswaKelas(c.rkKelas), pertemuan = d.length;
+  var rows = sis.map(function (s) {
+    var n = { H: 0, S: 0, I: 0, A: 0 };
+    d.forEach(function (x) { if (x.data[s.id]) n[x.data[s.id]]++; });
+    var tot = n.H + n.S + n.I + n.A;
+    return { s: s, n: n, pct: tot ? Math.round(n.H * 100 / tot) : null };
+  });
+  c.rkData = rows;
+  $('hasil').innerHTML = '<div class="kartu"><div class="judul"><div><h3>Rekap absensi ' + h(c.rkKelas) + ' · ' + h(c.rkMapel) + '</h3><div class="redup kecil">' + pertemuan + ' pertemuan · ' + h(S.set.tahun) + ' ' + h(S.set.semester) + '</div></div>' +
+    '<div class="noprint" style="display:flex;gap:6px"><button class="btn kc sek" onclick="absCsv()">Unduh CSV</button><button class="btn kc sek" onclick="window.print()">Cetak</button></div></div>' +
+    '<div class="geser"><table><tr><th class="n">No</th><th>Nama</th><th class="n">H</th><th class="n">S</th><th class="n">I</th><th class="n">A</th><th class="n">% Hadir</th></tr>' +
+    rows.map(function (r, i) {
+      return '<tr><td class="n">' + (i + 1) + '</td><td>' + h(r.s.nama) + '</td><td class="n">' + r.n.H + '</td><td class="n">' + r.n.S + '</td><td class="n">' + r.n.I + '</td><td class="n">' + r.n.A + '</td><td class="n">' + (r.pct === null ? '–' : r.pct + '%') + '</td></tr>';
+    }).join('') + '</table></div></div>';
+}
+function absCsv() {
+  var c = S.ctx.absensi;
+  unduh('Rekap Absensi ' + c.rkKelas + ' ' + c.rkMapel + '.csv', [['No', 'NIS', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir']].concat(
+    c.rkData.map(function (r, i) { return [i + 1, r.s.nis, r.s.nama, r.n.H, r.n.S, r.n.I, r.n.A, r.pct === null ? '' : r.pct]; })));
+}
+
+/* ---------- agenda ---------- */
+VIEWS.agenda = async function () {
+  var c = S.ctx.agenda = S.ctx.agenda || (function () { var d = new Date(); return { dari: tglStr(new Date(d.getFullYear(), d.getMonth(), 1)), sampai: tglStr(new Date(d.getFullYear(), d.getMonth() + 1, 0)) }; })();
+  var daftar = await jalan(function () { return call('agendaDaftar', { dari: c.dari, sampai: c.sampai }); });
+  c.daftar = daftar || [];
+  main('<div class="judul"><h2>Agenda mengajar</h2><div class="noprint" style="display:flex;gap:6px"><button class="btn kc sek" onclick="window.print()">Cetak</button><button class="btn kc" onclick="agendaForm()">+ Tambah agenda</button></div></div>' +
+    '<div class="kartu noprint"><div class="baris"><div><label>Dari</label><input type="date" value="' + c.dari + '" onchange="S.ctx.agenda.dari=this.value;VIEWS.agenda()"></div><div><label>Sampai</label><input type="date" value="' + c.sampai + '" onchange="S.ctx.agenda.sampai=this.value;VIEWS.agenda()"></div></div></div>' +
+    (c.daftar.length ? c.daftar.map(function (a) {
+      return '<div class="kartu agenda"><div class="baris" style="align-items:flex-start"><div style="flex:3 1 220px"><b>' + h(a.materi) + '</b><div class="redup kecil">' + tglIndo(a.tanggal) + ' · ' + h(a.kelas) + ' · ' + h(a.mapel) + ' · jam ' + h(a.jam) + '</div>' +
+        (a.kegiatan ? '<div style="margin-top:6px"><span class="redup kecil">Kegiatan:</span> ' + h(a.kegiatan) + '</div>' : '') +
+        (a.catatan ? '<div style="margin-top:4px"><span class="redup kecil">Catatan:</span> ' + h(a.catatan) + '</div>' : '') + '</div>' +
+        '<div class="noprint kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc sek" onclick="agendaForm(\'' + a.id + '\')">Ubah</button><button class="btn kc sek" onclick="agendaHapus(\'' + a.id + '\')">Hapus</button></div></div></div>';
+    }).join('') : '<div class="kartu kosong">Belum ada agenda pada rentang tanggal ini.</div>'));
+};
+function agendaForm(id, awal) {
+  var c = S.ctx.agenda, a = id ? c.daftar.filter(function (x) { return x.id === id; })[0] : Object.assign({ tanggal: hariIni(), kelas: '', mapel: '', jam: '', materi: '', kegiatan: '', catatan: '' }, awal || {});
+  c.form = { id: id || '', tanggal: a.tanggal, kelas: a.kelas, mapel: a.mapel, jam: a.jam };
+  modal('<h3 style="margin-bottom:12px">' + (id ? 'Ubah agenda' : 'Agenda baru') + '</h3>' +
+    '<div class="baris" style="margin-bottom:10px"><div><label>Tanggal</label><input id="ag_t" type="date" value="' + a.tanggal + '" onchange="agChips()"></div>' +
+    '<div><label>Kelas</label><select id="ag_k">' + opsi(kelasAda(), a.kelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><input id="ag_m" list="dlMapel" value="' + h(a.mapel) + '"></div><div><label>Jam ke-</label><input id="ag_j" value="' + h(a.jam) + '" placeholder="mis. 1-2"></div></div>' +
+    '<div id="agChips">' + chips(a.tanggal, 'agPilih') + '</div>' + datalistMapel() +
+    '<div style="margin:10px 0"><label>Materi / topik pembelajaran</label><input id="ag_ma" value="' + h(a.materi) + '"></div>' +
+    '<div style="margin-bottom:10px"><label>Kegiatan pembelajaran</label><textarea id="ag_ke">' + h(a.kegiatan) + '</textarea></div>' +
+    '<div style="margin-bottom:14px"><label>Catatan (kendala, tindak lanjut)</label><textarea id="ag_ca">' + h(a.catatan) + '</textarea></div>' +
+    '<div class="baris"><button class="btn sek" onclick="tutup()">Batal</button><button class="btn" onclick="agendaSimpan()">Simpan</button></div>');
+}
+function agChips() { $('agChips').innerHTML = chips($('ag_t').value || hariIni(), 'agPilih'); }
+function agPilih(id) {
+  var j = S.jadwal.filter(function (x) { return x.id === id; })[0];
+  $('ag_k').value = j.kelas; $('ag_m').value = j.mapel; $('ag_j').value = j.jam;
+}
+async function agendaSimpan() {
+  var f = S.ctx.agenda.form;
+  var r = await jalan(function () {
+    return call('agendaSimpan', { id: f.id, tanggal: $('ag_t').value, kelas: $('ag_k').value, mapel: $('ag_m').value.trim(), jam: $('ag_j').value.trim(), materi: $('ag_ma').value.trim(), kegiatan: $('ag_ke').value.trim(), catatan: $('ag_ca').value.trim() });
+  }, 'Agenda tersimpan.');
+  if (r) { tutup(); VIEWS.agenda(); }
+}
+async function agendaHapus(id) {
+  if (!confirm('Hapus agenda ini?')) return;
+  var r = await jalan(function () { return call('agendaHapus', { id: id }); }, 'Agenda dihapus.');
+  if (r) VIEWS.agenda();
+}
+
+/* ---------- nilai ---------- */
+VIEWS.nilai = async function () {
+  var c = S.ctx.nilai = S.ctx.nilai || { tab: 'input', kelas: '', mapel: '', daftar: null, edit: null };
+  nilaiRender();
+  if (c.kelas && c.mapel && !c.daftar) await nilaiMuat();
+};
+function nilaiTab(t) { S.ctx.nilai.tab = t; S.ctx.nilai.edit = null; nilaiRender(); }
+function nilaiPilih(k, v) { var c = S.ctx.nilai; c[k] = v; c.daftar = null; c.edit = null; nilaiRender(); if (c.kelas && c.mapel) nilaiMuat(); }
+async function nilaiMuat() {
+  var c = S.ctx.nilai;
+  var d = await jalan(function () { return call('nilaiDaftar', { kelas: c.kelas, mapel: c.mapel }); });
+  if (d) { c.daftar = d; nilaiRender(); }
+}
+function nilaiRender() {
+  var c = S.ctx.nilai;
+  var filter = '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select onchange="nilaiPilih(\'kelas\',this.value)">' + opsi(kelasAda(), c.kelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><input list="dlMapel" value="' + h(c.mapel) + '" onchange="nilaiPilih(\'mapel\',this.value.trim())"></div></div>' + datalistMapel() + '</div>';
+  var t = tabs([['input', 'Input Nilai'], ['rekap', 'Rekap Nilai']], c.tab, 'nilaiTab');
+  if (!c.kelas || !c.mapel) return main(t + filter + '<div class="kartu kosong">Pilih kelas dan mata pelajaran.</div>');
+  if (!c.daftar) return main(t + filter + '<div class="kosong">Memuat…</div>');
+  main(t + filter + (c.tab === 'rekap' ? nilaiRekapHtml() : c.edit ? nilaiEditor() : nilaiDaftarHtml()));
+}
+function nilaiDaftarHtml() {
+  var c = S.ctx.nilai;
+  var urut = c.daftar.slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
+  return '<div class="judul"><h3>Penilaian ' + h(c.kelas) + ' · ' + h(c.mapel) + '</h3><button class="btn kc" onclick="nilaiBaru()">+ Penilaian baru</button></div>' +
+    (urut.length ? urut.map(function (n) {
+      var v = Object.keys(n.data).map(function (k) { return n.data[k]; }), rata = v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0;
+      return '<div class="kartu"><div class="baris" style="align-items:center"><div style="flex:3 1 200px"><b>' + h(n.judul) + '</b><div class="redup kecil">' + h(JENIS_NAMA[n.jenis]) + ' · ' + tglPendek(n.tanggal) + ' · terisi ' + v.length + '/' + siswaKelas(c.kelas).length + ' siswa' + (v.length ? ' · rata-rata ' + rata.toFixed(1) : '') + '</div></div>' +
+        '<div class="kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc" onclick="nilaiUbah(\'' + n.id + '\')">Isi / ubah</button><button class="btn kc sek" onclick="nilaiHapus(\'' + n.id + '\')">Hapus</button></div></div></div>';
+    }).join('') : '<div class="kartu kosong">Belum ada penilaian. Klik “Penilaian baru”.</div>');
+}
+function nilaiBaru() { S.ctx.nilai.edit = { id: '', jenis: 'Harian', judul: '', tanggal: hariIni(), data: {} }; nilaiRender(); }
+function nilaiUbah(id) {
+  var n = S.ctx.nilai.daftar.filter(function (x) { return x.id === id; })[0];
+  S.ctx.nilai.edit = { id: n.id, jenis: n.jenis, judul: n.judul, tanggal: n.tanggal, data: Object.assign({}, n.data) };
+  nilaiRender(); window.scrollTo(0, 0);
+}
+function nilaiEditor() {
+  var c = S.ctx.nilai, e = c.edit, sis = siswaKelas(c.kelas);
+  return '<div class="kartu"><h3 style="margin-bottom:10px">' + (e.id ? 'Ubah penilaian' : 'Penilaian baru') + '</h3>' +
+    '<div class="baris"><div><label>Jenis</label><select onchange="S.ctx.nilai.edit.jenis=this.value">' + opsi(JENIS.map(function (j) { return [j, JENIS_NAMA[j]]; }), e.jenis) + '</select></div>' +
+    '<div><label>Judul (KD / materi)</label><input value="' + h(e.judul) + '" placeholder="mis. Tugas 1 – Bilangan Bulat" oninput="S.ctx.nilai.edit.judul=this.value"></div>' +
+    '<div><label>Tanggal</label><input type="date" value="' + e.tanggal + '" onchange="S.ctx.nilai.edit.tanggal=this.value"></div></div>' +
+    '<div class="redup kecil" style="margin:10px 0">Isi nilai 0–100. Kosongkan bila siswa tidak mengikuti. Tekan Enter untuk pindah ke siswa berikutnya.</div>' +
+    (sis.length ? sis.map(function (s, i) {
+      return '<div class="sis"><span class="no">' + (i + 1) + '</span><span class="nm">' + h(s.nama) + '<small>' + h(s.nis) + '</small></span>' +
+        '<input class="nl nlin" type="text" inputmode="decimal" autocomplete="off" value="' + (e.data[s.id] === undefined ? '' : e.data[s.id]) + '" oninput="nilaiIsi(\'' + s.id + '\',this.value)" onkeydown="nilaiEnter(event)"></div>';
+    }).join('') : '<div class="kosong">Belum ada siswa di kelas ini.</div>') +
+    '<div class="baris" style="margin-top:14px"><button class="btn sek" onclick="S.ctx.nilai.edit=null;nilaiRender()">Batal</button><button class="btn" onclick="nilaiSimpan()">Simpan nilai</button></div></div>';
+}
+function nilaiIsi(id, v) { var d = S.ctx.nilai.edit.data; if (v === '') delete d[id]; else d[id] = v; }
+function nilaiEnter(ev) {
+  if (ev.key !== 'Enter') return; ev.preventDefault();
+  var semua = Array.prototype.slice.call(document.querySelectorAll('.nlin')), i = semua.indexOf(ev.target);
+  if (semua[i + 1]) semua[i + 1].focus(); else ev.target.blur();
+}
+async function nilaiSimpan() {
+  var c = S.ctx.nilai, e = c.edit;
+  if (!e.judul.trim()) return toast('Judul penilaian wajib diisi.', true);
+  var r = await jalan(function () { return call('nilaiSimpan', { id: e.id, kelas: c.kelas, mapel: c.mapel, jenis: e.jenis, judul: e.judul.trim(), tanggal: e.tanggal, data: e.data }); }, 'Nilai tersimpan.');
+  if (r) { c.edit = null; c.daftar = null; nilaiRender(); nilaiMuat(); }
+}
+async function nilaiHapus(id) {
+  if (!confirm('Hapus penilaian ini beserta semua nilainya?')) return;
+  var r = await jalan(function () { return call('nilaiHapus', { id: id }); }, 'Penilaian dihapus.');
+  if (r) { S.ctx.nilai.daftar = null; nilaiRender(); nilaiMuat(); }
+}
+function hitungNilai(sid, daftar) {
+  var b = { Tugas: +S.set.bobotTugas, Harian: +S.set.bobotHarian, STS: +S.set.bobotSTS, SAS: +S.set.bobotSAS };
+  var rata = {}, bobot = 0, jumlah = 0;
+  JENIS.forEach(function (j) {
+    var v = daftar.filter(function (n) { return n.jenis === j && n.data[sid] !== undefined; }).map(function (n) { return n.data[sid]; });
+    if (v.length) { rata[j] = v.reduce(function (a, x) { return a + x; }, 0) / v.length; bobot += b[j]; jumlah += rata[j] * b[j]; }
+  });
+  return { rata: rata, akhir: bobot ? jumlah / bobot : null, lengkap: bobot === 100 };
+}
+function nilaiRekapRows() {
+  var c = S.ctx.nilai;
+  return siswaKelas(c.kelas).map(function (s) { return { s: s, r: hitungNilai(s.id, c.daftar) }; });
+}
+function nilaiRekapHtml() {
+  var c = S.ctx.nilai, rows = nilaiRekapRows(), kktp = +S.set.kktp;
+  var jml = {}; JENIS.forEach(function (j) { jml[j] = c.daftar.filter(function (n) { return n.jenis === j; }).length; });
+  var tuntas = rows.filter(function (x) { return x.r.akhir !== null && x.r.akhir >= kktp; }).length;
+  var ada = rows.filter(function (x) { return x.r.akhir !== null; }).length;
+  var f = function (v) { return v === undefined ? '–' : v.toFixed(1).replace(/\.0$/, ''); };
+  return '<div class="kartu"><div class="judul"><div><h3>Rekap nilai ' + h(c.kelas) + ' · ' + h(c.mapel) + '</h3><div class="redup kecil">KKTP ' + kktp + ' · bobot Tugas ' + S.set.bobotTugas + '% · Harian ' + S.set.bobotHarian + '% · STS ' + S.set.bobotSTS + '% · SAS ' + S.set.bobotSAS + '% · ' + h(S.set.tahun) + ' ' + h(S.set.semester) + '</div></div>' +
+    '<div class="noprint" style="display:flex;gap:6px"><button class="btn kc sek" onclick="nilaiCsv()">Unduh CSV</button><button class="btn kc sek" onclick="window.print()">Cetak</button></div></div>' +
+    (ada && rows.some(function (x) { return !x.r.lengkap; }) ? '<div class="catatan">Sebagian jenis penilaian belum ada nilainya. Nilai akhir sementara dihitung dari jenis yang sudah terisi (bobot disesuaikan).</div>' : '') +
+    '<div class="geser"><table><tr><th class="n">No</th><th>Nama</th>' + JENIS.map(function (j) { return '<th class="n">' + j + '<br>(' + jml[j] + ')</th>'; }).join('') + '<th class="n">Akhir</th><th class="n">Ket.</th></tr>' +
+    rows.map(function (x, i) {
+      var a = x.r.akhir;
+      return '<tr><td class="n">' + (i + 1) + '</td><td>' + h(x.s.nama) + '</td>' + JENIS.map(function (j) { return '<td class="n">' + f(x.r.rata[j]) + '</td>'; }).join('') +
+        '<td class="n"><b>' + (a === null ? '–' : Math.round(a)) + '</b></td><td class="n">' + (a === null ? '' : '<span class="lencana ' + (a >= kktp ? 'ok' : 'no2') + '">' + (a >= kktp ? 'Tuntas' : 'Remedial') + '</span>') + '</td></tr>';
+    }).join('') + '</table></div>' +
+    '<div class="kecil redup" style="margin-top:10px">Tuntas: ' + tuntas + ' dari ' + ada + ' siswa bernilai.</div></div>';
+}
+function nilaiCsv() {
+  var c = S.ctx.nilai, kktp = +S.set.kktp;
+  unduh('Rekap Nilai ' + c.kelas + ' ' + c.mapel + '.csv', [['No', 'NIS', 'Nama'].concat(JENIS, ['Nilai Akhir', 'Keterangan'])].concat(nilaiRekapRows().map(function (x, i) {
+    var a = x.r.akhir;
+    return [i + 1, x.s.nis, x.s.nama].concat(JENIS.map(function (j) { return x.r.rata[j] === undefined ? '' : x.r.rata[j].toFixed(1); }), [a === null ? '' : Math.round(a), a === null ? '' : a >= kktp ? 'Tuntas' : 'Remedial']);
+  })));
+}
+
+/* ---------- jadwal ---------- */
+VIEWS.jadwal = async function () {
+  var admin = S.saya.peran === 'admin';
+  var c = S.ctx.jadwal = S.ctx.jadwal || { guruId: S.saya.id };
+  var milik = S.jadwal.filter(function (j) { return j.guruId === c.guruId; });
+  var perHari = HARI.map(function (hr) {
+    var jd = milik.filter(function (j) { return j.hari === hr; }).sort(byJam);
+    return jd.length ? '<div class="hari">' + hr + '</div>' + jd.map(function (j) {
+      return '<div class="jd"><span class="jm">Jam ' + h(j.jam) + '</span><span class="ket"><b>' + h(j.kelas) + '</b> · ' + h(j.mapel) + (j.mulai ? '<div class="redup kecil">' + h(j.mulai) + '–' + h(j.selesai) + '</div>' : '') + '</span>' +
+        (admin ? '<button class="btn kc sek noprint" onclick="jadwalHapus(\'' + j.id + '\')">Hapus</button>' : '') + '</div>';
+    }).join('') : '';
+  }).join('');
+  main('<div class="judul"><h2>Jadwal mengajar</h2><button class="btn kc sek noprint" onclick="window.print()">Cetak</button></div>' +
+    (admin ? '<div class="kartu noprint"><label>Kelola jadwal guru</label><select onchange="S.ctx.jadwal.guruId=this.value;VIEWS.jadwal()">' + opsi(S.guru.filter(function (g) { return g.aktif === 'ya'; }).map(function (g) { return [g.id, g.nama]; }), c.guruId) + '</select></div>' : '') +
+    '<div class="kartu">' + (perHari || '<div class="kosong">Belum ada jadwal.' + (admin ? ' Tambahkan di bawah atau impor di menu Admin.' : ' Jadwal diatur oleh admin sekolah.') + '</div>') + '</div>' +
+    (admin ? '<div class="kartu noprint"><h3 style="margin-bottom:10px">Tambah jadwal</h3><div class="baris"><div><label>Hari</label><select id="jh">' + opsi(HARI, 'Senin') + '</select></div>' +
+    '<div><label>Jam ke-</label><input id="jj" placeholder="1 atau 1-2"></div><div><label>Mulai</label><input id="jm" type="time"></div><div><label>Selesai</label><input id="js" type="time"></div></div>' +
+    '<div class="baris" style="margin-top:10px"><div><label>Kelas</label><input id="jk" placeholder="mis. 7A" list="dlKelas"></div><div><label>Mata pelajaran</label><input id="jp" list="dlMapel"></div></div>' +
+    '<datalist id="dlKelas">' + kelasAda().map(function (k) { return '<option value="' + h(k) + '">'; }).join('') + '</datalist>' + datalistMapel() +
+    '<button class="btn" style="margin-top:12px" onclick="jadwalTambah()">Tambah</button></div>' : ''));
+};
+async function jadwalTambah() {
+  var c = S.ctx.jadwal;
+  var r = await jalan(function () { return call('jadwalSimpan', { guruId: c.guruId, hari: $('jh').value, jam: $('jj').value, mulai: $('jm').value, selesai: $('js').value, kelas: $('jk').value, mapel: $('jp').value }); }, 'Jadwal ditambahkan.');
+  if (r) { await muatUlang(); VIEWS.jadwal(); }
+}
+async function jadwalHapus(id) {
+  if (!confirm('Hapus jadwal ini?')) return;
+  var r = await jalan(function () { return call('jadwalHapus', { id: id }); }, 'Jadwal dihapus.');
+  if (r) { await muatUlang(); VIEWS.jadwal(); }
+}
+
+/* ---------- akun ---------- */
+VIEWS.akun = async function () {
+  main('<h2 style="margin-bottom:12px">Akun saya</h2>' +
+    (S.saya.wajibGanti ? '<div class="catatan"><b>Ganti kata sandi sementara Anda sekarang.</b> Sandi ini dibuat admin dan sebaiknya hanya Anda yang tahu.</div>' : '') +
+    '<div class="kartu"><b>' + h(S.saya.nama) + '</b><div class="redup kecil">Username: ' + h(S.saya.username) + (S.saya.nip ? ' · NIP ' + h(S.saya.nip) : '') + (S.saya.mapel ? ' · ' + h(S.saya.mapel) : '') + '</div></div>' +
+    '<div class="kartu"><h3 style="margin-bottom:10px">Ganti kata sandi</h3><div class="baris"><div><label>Kata sandi lama</label><input id="pl" type="password" autocomplete="current-password"></div><div><label>Kata sandi baru (min. 8 karakter)</label><input id="pb" type="password" autocomplete="new-password"></div></div>' +
+    '<button class="btn" style="margin-top:12px" onclick="gantiSandi()">Simpan kata sandi baru</button></div><button class="btn sek" onclick="keluar()">Keluar</button>');
+};
+async function gantiSandi() {
+  var r = await jalan(function () { return call('gantiSandi', { lama: $('pl').value, baru: $('pb').value }); }, 'Kata sandi berhasil diganti.');
+  if (r) { S.token = r.token; simpanLokal('tok', S.token); S.saya.wajibGanti = false; S.ctx.wajibGanti = false; $('pl').value = ''; $('pb').value = ''; VIEWS.akun(); }
+}
+
+/* ---------- admin ---------- */
+VIEWS.admin = async function () {
+  var c = S.ctx.admin = S.ctx.admin || { tab: 'monitor' };
+  var t = tabs([['monitor', 'Monitoring'], ['guru', 'Guru'], ['siswa', 'Siswa'], ['jadwal', 'Impor Jadwal'], ['set', 'Pengaturan']], c.tab, 'adminTab');
+  var f = { monitor: adMonitor, guru: adGuru, siswa: adSiswa, jadwal: adJadwal, set: adSet }[c.tab];
+  main(t + '<div id="adBody"></div>');
+  await f();
+};
+function adminTab(t) { S.ctx.admin.tab = t; VIEWS.admin(); }
+function adBody(html) { $('adBody').innerHTML = html; }
+
+async function adMonitor() {
+  var c = S.ctx.admin; c.tgl = c.tgl || hariIni();
+  var d = await jalan(async function () {
+    var semua = [], mulai = 0;
+    while (mulai !== null) { var r = await call('monitoring', { tanggal: c.tgl, mulai: mulai }); semua = semua.concat(r.baris); mulai = r.lanjut; }
+    return semua.sort(function (a, b) { return a.guru.localeCompare(b.guru, 'id') || parseInt(a.jam, 10) - parseInt(b.jam, 10); });
+  }) || [];
+  var lb = function (v) { return '<span class="lencana ' + (v ? 'ok' : 'no2') + '">' + (v ? '✓' : 'belum') + '</span>'; };
+  var lengkap = d.filter(function (x) { return x.absensi && x.agenda; }).length;
+  adBody('<div class="kartu"><div class="baris" style="align-items:center"><div><label>Tanggal</label><input type="date" value="' + c.tgl + '" onchange="S.ctx.admin.tgl=this.value||hariIni();adMonitor()"></div>' +
+    '<div class="kecil" style="flex:2 1 200px"><b>' + tglIndo(c.tgl) + '</b><br>' + lengkap + ' dari ' + d.length + ' jam mengajar sudah lengkap (absensi &amp; agenda)</div></div></div>' +
+    '<div class="geser"><table><tr><th>Guru</th><th>Kelas</th><th>Mapel</th><th class="n">Jam</th><th class="n">Absensi</th><th class="n">Agenda</th></tr>' +
+    (d.length ? d.map(function (x) { return '<tr><td>' + h(x.guru) + '</td><td>' + h(x.kelas) + '</td><td>' + h(x.mapel) + '</td><td class="n">' + h(x.jam) + '</td><td class="n">' + lb(x.absensi) + '</td><td class="n">' + lb(x.agenda) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="kosong">Tidak ada jadwal pada hari ini.</td></tr>') + '</table></div>');
+}
+
+async function adGuru() {
+  await muatUlang();
+  var pend = S.pendaftar.length ? '<div class="kartu" style="border-color:var(--emas)"><h3 style="margin-bottom:8px">Menunggu persetujuan (' + S.pendaftar.length + ')</h3>' + S.pendaftar.map(function (p) {
+    return '<div class="jd"><span class="ket"><b>' + h(p.nama) + '</b><div class="redup kecil">' + h(p.username) + (p.mapel ? ' · ' + h(p.mapel) : '') + (p.nip ? ' · NIP ' + h(p.nip) : '') + ' · diajukan ' + h(p.tgl) + '</div></span>' +
+      '<button class="btn kc" onclick="pendaftarAksi(\'' + p.id + '\',\'pendaftarSetuju\')">Setujui</button> <button class="btn kc sek" onclick="pendaftarAksi(\'' + p.id + '\',\'pendaftarTolak\')">Tolak</button></div>';
+  }).join('') + '</div>' : '';
+  adBody(pend + '<div class="judul"><h3>' + S.guru.length + ' akun</h3><div style="display:flex;gap:6px"><button class="btn kc sek" onclick="guruImporForm()">Impor banyak</button><button class="btn kc" onclick="guruForm()">+ Tambah guru</button></div></div>' +
+    '<div class="geser"><table><tr><th>Nama</th><th>Username</th><th>Mapel</th><th>Peran</th><th></th></tr>' +
+    S.guru.slice().sort(byNama).map(function (g) {
+      return '<tr><td>' + h(g.nama) + (g.aktif !== 'ya' ? ' <span class="lencana nt">nonaktif</span>' : '') + '</td><td>' + h(g.username) + '</td><td>' + h(g.mapel) + '</td><td>' + h(g.peran) + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn kc sek" onclick="guruForm(\'' + g.id + '\')">Ubah</button> <button class="btn kc sek" onclick="guruReset(\'' + g.id + '\')">Reset sandi</button></td></tr>';
+    }).join('') + '</table></div>');
+}
+function guruForm(id) {
+  var g = id ? S.guru.filter(function (x) { return x.id === id; })[0] : { nama: '', username: '', nip: '', mapel: '', peran: 'guru', aktif: 'ya' };
+  modal('<h3 style="margin-bottom:12px">' + (id ? 'Ubah guru' : 'Tambah guru') + '</h3><div class="baris" style="margin-bottom:10px"><div><label>Nama lengkap</label><input id="gn" value="' + h(g.nama) + '"></div><div><label>Username</label><input id="gu" autocapitalize="none" value="' + h(g.username) + '"></div></div>' +
+    '<div class="baris" style="margin-bottom:10px"><div><label>NIP</label><input id="gp" value="' + h(g.nip) + '"></div><div><label>Mata pelajaran (pisah koma)</label><input id="gm" value="' + h(g.mapel) + '"></div></div>' +
+    '<div class="baris" style="margin-bottom:14px"><div><label>Peran</label><select id="gr">' + opsi([['guru', 'Guru'], ['admin', 'Admin']], g.peran) + '</select></div>' + (id ? '<div><label>Status</label><select id="ga">' + opsi([['ya', 'Aktif'], ['tidak', 'Nonaktif']], g.aktif) + '</select></div>' : '') + '</div>' +
+    (id ? '' : '<div class="catatan">Sandi sementara dibuat otomatis dan ditampilkan sekali setelah disimpan. Guru diminta menggantinya saat login pertama.</div>') +
+    '<div class="baris"><button class="btn sek" onclick="tutup()">Batal</button><button class="btn" onclick="guruSimpan(\'' + (id || '') + '\')">Simpan</button></div>');
+}
+function tampilPin(judul, username, sandi) {
+  modal('<h3>' + h(judul) + '</h3><p>Username: <b>' + h(username) + '</b></p><div class="pin">' + h(sandi) + '</div><div class="catatan">Catat dan sampaikan sandi sementara ini kepada guru secara pribadi. Sandi tidak bisa ditampilkan lagi; bila lupa, lakukan Reset sandi. Guru wajib menggantinya saat login pertama.</div><button class="btn" onclick="tutup()">Selesai</button>');
+}
+async function pendaftarAksi(id, aksi) {
+  if (aksi === 'pendaftarTolak' && !confirm('Tolak pengajuan ini?')) return;
+  var r = await jalan(function () { return call(aksi, { id: id }); }, aksi === 'pendaftarSetuju' ? 'Akun disetujui.' : 'Pengajuan ditolak.');
+  if (r) adGuru();
+}
+async function guruSimpan(id) {
+  var d = { id: id, nama: $('gn').value, username: $('gu').value, nip: $('gp').value, mapel: $('gm').value, peran: $('gr').value, aktif: $('ga') ? $('ga').value : 'ya' };
+  var r = await jalan(function () { return call('guruSimpan', d); });
+  if (r === undefined) return;
+  tutup(); await adGuru();
+  if (r) tampilPin('Akun guru dibuat', r.username, r.sandi); else toast('Data guru disimpan.');
+}
+async function guruReset(id) {
+  if (!confirm('Buat sandi sementara baru untuk guru ini? Sandi lama tidak berlaku lagi.')) return;
+  var r = await jalan(function () { return call('guruResetSandi', { id: id }); });
+  if (!r) return;
+  if (r.token) { S.token = r.token; simpanLokal('tok', S.token); }
+  tampilPin('Sandi sementara baru', r.username, r.sandi);
+}
+function guruImporForm() {
+  modal('<h3 style="margin-bottom:8px">Impor guru</h3><p class="redup kecil">Salin dari Excel (kolom): <b>username, nama, NIP, mata pelajaran</b>. Satu guru per baris. Username yang sudah ada dilewati.</p>' +
+    '<textarea id="im" style="min-height:160px" placeholder="budi\tBudi Santoso, S.Pd.\t198001012005011001\tMatematika"></textarea><div class="baris" style="margin-top:12px"><button class="btn sek" onclick="tutup()">Batal</button><button class="btn" onclick="guruImpor()">Impor</button></div>');
+}
+async function guruImpor() {
+  var baris = parseTabel($('im').value, /^(username|user)$/i);
+  if (!baris.length) return toast('Data kosong.', true);
+  var r = await jalan(function () { return call('guruImpor', { baris: baris }); });
+  if (!r) return;
+  S.ctx.admin.akunBaru = r;
+  modal('<h3>' + r.length + ' akun dibuat</h3><div class="catatan">Unduh daftar ini sekarang. Sandi tidak bisa ditampilkan lagi.</div><div class="geser" style="max-height:40vh;overflow:auto"><table><tr><th>Username</th><th>Nama</th><th>Sandi sementara</th></tr>' +
+    r.map(function (a) { return '<tr><td>' + h(a.username) + '</td><td>' + h(a.nama) + '</td><td><b>' + h(a.sandi) + '</b></td></tr>'; }).join('') + '</table></div>' +
+    '<div class="baris" style="margin-top:12px"><button class="btn sek" onclick="unduh(\'Akun Guru.csv\',[[\'Username\',\'Nama\',\'Sandi sementara\']].concat(S.ctx.admin.akunBaru.map(function(a){return [a.username,a.nama,a.sandi]})))">Unduh CSV</button><button class="btn" onclick="tutup();adGuru()">Selesai</button></div>');
+}
+
+async function adSiswa() {
+  await muatUlang();
+  var c = S.ctx.admin, kl = {};
+  S.siswa.forEach(function (x) { kl[x.kelas] = (kl[x.kelas] || 0) + 1; });
+  var daftarKelas = Object.keys(kl).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
+  if (!c.kelasSiswa || !kl[c.kelasSiswa]) c.kelasSiswa = daftarKelas[0] || '';
+  var sis = S.siswa.filter(function (x) { return x.kelas === c.kelasSiswa; }).sort(byNama);
+  adBody((S.peringatan ? '<div class="catatan"><b>Perhatian:</b> ' + h(S.peringatan) + ' Periksa pengaturan SISWA_PATH di Cloudflare.</div>' : '') + '<div class="kartu"><h3 style="margin-bottom:6px">Data siswa</h3><p class="redup kecil" style="margin:0">Dibaca langsung dari file <b>data/siswa.csv</b> di repositori (dikelola lewat aplikasi Absensi Siswa). Total ' + S.siswa.length + ' siswa di ' + daftarKelas.length + ' kelas. Aplikasi ini tidak mengubah file tersebut. Perubahan di sana terlihat di sini dalam sekitar 20 detik.</p></div>' +
+    '<div class="kartu"><div class="baris"><div><label>Lihat kelas</label><select onchange="S.ctx.admin.kelasSiswa=this.value;adSiswa()">' + opsi(daftarKelas.map(function (k) { return [k, k + ' (' + kl[k] + ' siswa)']; }), c.kelasSiswa) + '</select></div></div></div>' +
+    (sis.length ? '<div class="geser"><table><tr><th class="n">No</th><th>NISN</th><th>Nama</th></tr>' + sis.map(function (x, i) {
+      return '<tr><td class="n">' + (i + 1) + '</td><td>' + h(x.nis) + '</td><td>' + h(x.nama) + '</td></tr>';
+    }).join('') + '</table></div>' : '<div class="kartu kosong">Belum ada siswa.</div>'));
+}
+
+function adJadwal() {
+  adBody('<div class="kartu"><h3 style="margin-bottom:6px">Impor jadwal semua guru</h3><p class="redup kecil" style="margin:0 0 8px">Salin dari Excel (kolom): <b>username guru, hari, jam ke-, mulai, selesai, kelas, mapel</b>. Jadwal yang bentrok akan ditolak dan dilaporkan.</p>' +
+    '<textarea id="im" style="min-height:140px" placeholder="budi\tSenin\t1-2\t07:00\t08:20\t7A\tMatematika"></textarea><button class="btn" style="margin-top:10px" onclick="jadwalImpor()">Impor jadwal</button><div id="imHasil"></div></div>');
+}
+async function jadwalImpor() {
+  var baris = parseTabel($('im').value, /^(username|user)$/i);
+  if (!baris.length) return toast('Data kosong.', true);
+  var r = await jalan(function () { return call('jadwalImpor', { baris: baris }); });
+  if (!r) return;
+  await muatUlang();
+  $('imHasil').innerHTML = '<div class="catatan">' + r.masuk + ' jadwal berhasil masuk.' + (r.galat.length ? '<br><b>' + r.galat.length + ' ditolak:</b><br>' + r.galat.map(h).join('<br>') : '') + '</div>';
+}
+
+function adSet() {
+  var s = S.set;
+  var f = function (id, l, v, t) { return '<div><label>' + l + '</label><input id="' + id + '" ' + (t || '') + ' value="' + h(v) + '"></div>'; };
+  adBody('<div class="kartu"><div class="baris">' + f('ps', 'Nama sekolah', s.sekolah) + f('pt', 'Tahun ajaran', s.tahun, 'placeholder="2026/2027"') +
+    '<div><label>Semester</label><select id="pm">' + opsi(['Ganjil', 'Genap'], s.semester) + '</select></div></div>' +
+    '<div class="baris" style="margin-top:10px">' + f('pk', 'Kepala sekolah', s.kepsek) + f('pn', 'NIP kepala sekolah', s.nipKepsek) + f('pc', 'KKTP (batas tuntas)', s.kktp, 'type="number"') + '</div>' +
+    '<h3 style="margin:16px 0 8px">Bobot nilai akhir (jumlah harus 100)</h3><div class="baris">' + f('bt', 'Tugas %', s.bobotTugas, 'type="number"') + f('bh', 'Harian %', s.bobotHarian, 'type="number"') + f('bs', 'STS %', s.bobotSTS, 'type="number"') + f('ba', 'SAS %', s.bobotSAS, 'type="number"') + '</div>' +
+    '<div class="catatan">Mengganti tahun ajaran / semester memulai periode baru: absensi, agenda, dan nilai periode lama tetap tersimpan, tetapi tidak tampil di rekap periode baru.</div>' +
+    '<button class="btn" onclick="setSimpan()">Simpan pengaturan</button></div>');
+}
+async function setSimpan() {
+  var d = { sekolah: $('ps').value, tahun: $('pt').value, semester: $('pm').value, kepsek: $('pk').value, nipKepsek: $('pn').value, kktp: $('pc').value, bobotTugas: $('bt').value, bobotHarian: $('bh').value, bobotSTS: $('bs').value, bobotSAS: $('ba').value };
+  var r = await jalan(function () { return call('pengaturanSimpan', d); }, 'Pengaturan disimpan.');
+  if (r) { S.set = r; kerangka(); buka('admin'); }
+}
+
+/* ---------- awal ---------- */
+(function () {
+  $('modal').addEventListener('click', function (e) { if (e.target === this) tutup(); });
+  var tok = bacaLokal('tok');
+  if (tok) { S.token = tok; mulai(); } else tampilLogin();
+})();
+</script>
+</body>
+</html>
