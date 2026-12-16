@@ -59,6 +59,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--hijau);outline-o
 .st button.on[data-s=A]{background:var(--A);color:#fff;border-color:var(--A)}
 .ring{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .ring span{padding:4px 11px;border-radius:999px;font-weight:600;font-size:.85rem;color:#fff}
+.rinci{min-width:0!important}.rinci td.n,.rinci th.n{white-space:nowrap;min-width:64px}
+.rinci th:first-child,.rinci td:first-child{position:sticky;left:0;background:#fff;z-index:1;min-width:150px;box-shadow:1px 0 0 var(--garis)}
+.rinci th:first-child{background:#f0f4f2}
+.salah{border-color:var(--A)!important;outline:2px solid var(--A)!important}
 .nl{width:78px;text-align:center;padding:8px;min-height:38px}
 table{width:100%;border-collapse:collapse;font-size:.9rem}
 th,td{padding:8px 9px;border-bottom:1px solid #edf1ef;text-align:left;vertical-align:top}
@@ -122,7 +126,8 @@ td.n,th.n{text-align:center}
 var S = { token: null, saya: null, set: {}, siswa: [], jadwal: [], guru: [], pendaftar: [], view: 'beranda', ctx: {} };
 var HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 var JENIS = ['Tugas', 'Harian', 'STS', 'SAS'];
-var JENIS_NAMA = { Tugas: 'Tugas', Harian: 'Ulangan Harian', STS: 'STS (Tengah Semester)', SAS: 'SAS (Akhir Semester)' };
+var JENIS_NAMA = { Tugas: 'Tugas (TGS)', Harian: 'Harian (ASLM)', STS: 'STS (ASTS)', SAS: 'SAS (ASAS)' };
+var AWALAN = { Tugas: 'TGS', Harian: 'ASLM', STS: 'ASTS', SAS: 'ASAS' };
 
 /* ---------- util ---------- */
 function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -536,7 +541,17 @@ function nilaiDaftarHtml() {
         '<div class="kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc" onclick="nilaiUbah(\'' + n.id + '\')">Isi / ubah</button><button class="btn kc sek" onclick="nilaiHapus(\'' + n.id + '\')">Hapus</button></div></div></div>';
     }).join('') : '<div class="kartu kosong">Belum ada penilaian. Klik “Penilaian baru”.</div>');
 }
-function nilaiBaru() { S.ctx.nilai.edit = { id: '', jenis: 'Harian', judul: '', tanggal: hariIni(), data: {} }; nilaiRender(); }
+function saranJudul(jenis) {
+  var d = S.ctx.nilai.daftar || [], n = d.filter(function (x) { return x.jenis === jenis; }).length + 1;
+  var ada = function (t) { return d.some(function (x) { return x.judul.toLowerCase() === t.toLowerCase(); }); };
+  while (ada(AWALAN[jenis] + n)) n++;
+  return AWALAN[jenis] + n;
+}
+function nilaiBaru() { var j = saranJudul('Harian'); S.ctx.nilai.edit = { id: '', jenis: 'Harian', judul: j, saran: j, tanggal: hariIni(), data: {} }; nilaiRender(); }
+function nilaiJenis(v) {
+  var e = S.ctx.nilai.edit; e.jenis = v;
+  if (!e.id && (!e.judul.trim() || e.judul === e.saran)) { e.saran = e.judul = saranJudul(v); $('nl_judul').value = e.judul; }
+}
 function nilaiUbah(id) {
   var n = S.ctx.nilai.daftar.filter(function (x) { return x.id === id; })[0];
   S.ctx.nilai.edit = { id: n.id, jenis: n.jenis, judul: n.judul, tanggal: n.tanggal, data: Object.assign({}, n.data) };
@@ -545,10 +560,10 @@ function nilaiUbah(id) {
 function nilaiEditor() {
   var c = S.ctx.nilai, e = c.edit, sis = siswaKelas(c.kelas);
   return '<div class="kartu"><h3 style="margin-bottom:10px">' + (e.id ? 'Ubah penilaian' : 'Penilaian baru') + '</h3>' +
-    '<div class="baris"><div><label>Jenis</label><select onchange="S.ctx.nilai.edit.jenis=this.value">' + opsi(JENIS.map(function (j) { return [j, JENIS_NAMA[j]]; }), e.jenis) + '</select></div>' +
-    '<div><label>Judul (KD / materi)</label><input value="' + h(e.judul) + '" placeholder="mis. Tugas 1 – Bilangan Bulat" oninput="S.ctx.nilai.edit.judul=this.value"></div>' +
+    '<div class="baris"><div><label>Jenis</label><select onchange="nilaiJenis(this.value)">' + opsi(JENIS.map(function (j) { return [j, JENIS_NAMA[j]]; }), e.jenis) + '</select></div>' +
+    '<div><label>Judul penilaian <span style="color:var(--A)">*</span></label><input id="nl_judul" maxlength="60" value="' + h(e.judul) + '" placeholder="mis. ASLM1" oninput="S.ctx.nilai.edit.judul=this.value;this.classList.remove(\'salah\')"></div>' +
     '<div><label>Tanggal</label><input type="date" value="' + e.tanggal + '" onchange="S.ctx.nilai.edit.tanggal=this.value"></div></div>' +
-    '<div class="redup kecil" style="margin:10px 0">Isi nilai 0–100. Kosongkan bila siswa tidak mengikuti. Tekan Enter untuk pindah ke siswa berikutnya.</div>' +
+    '<div class="redup kecil" style="margin:10px 0 0">Judul wajib diisi dan tidak boleh sama dengan penilaian lain di kelas dan mapel ini. Contoh: ASLM1, ASLM2, ASTS, ASAS, TGS1. Judul tampil di rekap nilai.</div><div class="redup kecil" style="margin:6px 0 10px">Isi nilai 0–100. Kosongkan bila siswa tidak mengikuti. Tekan Enter untuk pindah ke siswa berikutnya.</div>' +
     (sis.length ? sis.map(function (s, i) {
       return '<div class="sis"><span class="no">' + (i + 1) + '</span><span class="nm">' + h(s.nama) + '<small>' + h(s.nis) + '</small></span>' +
         '<input class="nl nlin" type="text" inputmode="decimal" autocomplete="off" value="' + (e.data[s.id] === undefined ? '' : e.data[s.id]) + '" oninput="nilaiIsi(\'' + s.id + '\',this.value)" onkeydown="nilaiEnter(event)"></div>';
@@ -563,8 +578,10 @@ function nilaiEnter(ev) {
 }
 async function nilaiSimpan() {
   var c = S.ctx.nilai, e = c.edit;
-  if (!e.judul.trim()) return toast('Judul penilaian wajib diisi.', true);
-  var r = await jalan(function () { return call('nilaiSimpan', { id: e.id, kelas: c.kelas, mapel: c.mapel, jenis: e.jenis, judul: e.judul.trim(), tanggal: e.tanggal, data: e.data }); }, 'Nilai tersimpan.');
+  var judul = e.judul.trim(), kotak = $('nl_judul');
+  if (!judul) { kotak.classList.add('salah'); kotak.focus(); return toast('Judul penilaian wajib diisi, misalnya ASLM1.', true); }
+  if (c.daftar.some(function (x) { return x.id !== e.id && x.judul.toLowerCase() === judul.toLowerCase(); })) { kotak.classList.add('salah'); kotak.focus(); return toast('Judul "' + judul + '" sudah dipakai. Gunakan judul lain, misalnya ' + saranJudul(e.jenis) + '.', true); }
+  var r = await jalan(function () { return call('nilaiSimpan', { id: e.id, kelas: c.kelas, mapel: c.mapel, jenis: e.jenis, judul: judul, tanggal: e.tanggal, data: e.data }); }, 'Nilai tersimpan.');
   if (r) { c.edit = null; c.daftar = null; nilaiRender(); nilaiMuat(); }
 }
 async function nilaiHapus(id) {
@@ -600,13 +617,30 @@ function nilaiRekapHtml() {
       return '<tr><td class="n">' + (i + 1) + '</td><td>' + h(x.s.nama) + '</td>' + JENIS.map(function (j) { return '<td class="n">' + f(x.r.rata[j]) + '</td>'; }).join('') +
         '<td class="n"><b>' + (a === null ? '–' : Math.round(a)) + '</b></td><td class="n">' + (a === null ? '' : '<span class="lencana ' + (a >= kktp ? 'ok' : 'no2') + '">' + (a >= kktp ? 'Tuntas' : 'Remedial') + '</span>') + '</td></tr>';
     }).join('') + '</table></div>' +
-    '<div class="kecil redup" style="margin-top:10px">Tuntas: ' + tuntas + ' dari ' + ada + ' siswa bernilai.</div></div>';
+    '<div class="kecil redup" style="margin-top:10px">Tuntas: ' + tuntas + ' dari ' + ada + ' siswa bernilai.</div>' + nilaiRincianHtml() + '</div>';
+}
+function urutPenilaian() {
+  return S.ctx.nilai.daftar.slice().sort(function (a, b) {
+    return JENIS.indexOf(a.jenis) - JENIS.indexOf(b.jenis) || a.tanggal.localeCompare(b.tanggal) || a.judul.localeCompare(b.judul, 'id', { numeric: true });
+  });
+}
+function nilaiRincianHtml() {
+  var c = S.ctx.nilai, pn = urutPenilaian(), sis = siswaKelas(c.kelas);
+  if (!pn.length) return '';
+  var f = function (v) { return String(Math.round(v * 10) / 10); };
+  return '<h3 style="margin:20px 0 8px">Rincian per penilaian</h3><div class="geser"><table class="rinci"><tr><th>Nama</th>' +
+    pn.map(function (n) { return '<th class="n">' + h(n.judul) + '<br><span style="font-weight:400;text-transform:none;letter-spacing:0">' + h(n.jenis) + ' · ' + tglPendek(n.tanggal) + '</span></th>'; }).join('') + '</tr>' +
+    sis.map(function (s) { return '<tr><td>' + h(s.nama) + '</td>' + pn.map(function (n) { return '<td class="n">' + (n.data[s.id] === undefined ? '–' : f(n.data[s.id])) + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '<tr><td><b>Rata-rata kelas</b></td>' + pn.map(function (n) {
+      var v = sis.filter(function (s) { return n.data[s.id] !== undefined; }).map(function (s) { return n.data[s.id]; });
+      return '<td class="n"><b>' + (v.length ? f(v.reduce(function (a, x) { return a + x; }, 0) / v.length) : '–') + '</b></td>';
+    }).join('') + '</tr></table></div>';
 }
 function nilaiCsv() {
   var c = S.ctx.nilai, kktp = +S.set.kktp;
-  unduh('Rekap Nilai ' + c.kelas + ' ' + c.mapel + '.csv', [['No', 'NIS', 'Nama'].concat(JENIS, ['Nilai Akhir', 'Keterangan'])].concat(nilaiRekapRows().map(function (x, i) {
+  unduh('Rekap Nilai ' + c.kelas + ' ' + c.mapel + '.csv', [['No', 'NIS', 'Nama'].concat(JENIS, ['Nilai Akhir', 'Keterangan'], urutPenilaian().map(function (n) { return n.judul; }))].concat(nilaiRekapRows().map(function (x, i) {
     var a = x.r.akhir;
-    return [i + 1, x.s.nis, x.s.nama].concat(JENIS.map(function (j) { return x.r.rata[j] === undefined ? '' : x.r.rata[j].toFixed(1); }), [a === null ? '' : Math.round(a), a === null ? '' : a >= kktp ? 'Tuntas' : 'Remedial']);
+    return [i + 1, x.s.nis, x.s.nama].concat(JENIS.map(function (j) { return x.r.rata[j] === undefined ? '' : x.r.rata[j].toFixed(1); }), [a === null ? '' : Math.round(a), a === null ? '' : a >= kktp ? 'Tuntas' : 'Remedial'], urutPenilaian().map(function (n) { return n.data[x.s.id] === undefined ? '' : n.data[x.s.id]; }));
   })));
 }
 
