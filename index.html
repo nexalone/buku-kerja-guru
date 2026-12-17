@@ -861,8 +861,20 @@ VIEWS.akun = async function () {
     (S.saya.wajibGanti ? '<div class="catatan"><b>Ganti kata sandi sementara Anda sekarang.</b> Sandi ini dibuat admin dan sebaiknya hanya Anda yang tahu.</div>' : '') +
     '<div class="kartu"><b>' + h(S.saya.nama) + '</b><div class="redup kecil">Username: ' + h(S.saya.username) + (S.saya.nip ? ' · NIP ' + h(S.saya.nip) : '') + (S.saya.mapel ? ' · ' + h(S.saya.mapel) : '') + '</div></div>' +
     '<div class="kartu"><h3 style="margin-bottom:10px">Ganti kata sandi</h3><div class="baris"><div><label>Kata sandi lama</label><input id="pl" type="password" autocomplete="current-password"></div><div><label>Kata sandi baru (min. 8 karakter)</label><input id="pb" type="password" autocomplete="new-password"></div></div>' +
-    '<button class="btn" style="margin-top:12px" onclick="gantiSandi()">Simpan kata sandi baru</button></div><button class="btn sek" onclick="keluar()">Keluar</button>');
+    '<button class="btn" style="margin-top:12px" onclick="gantiSandi()">Simpan kata sandi baru</button></div><div class="kartu" style="border-color:#e8b4ad"><h3 style="margin-bottom:4px;color:var(--A)">Reset data saya</h3><div class="redup kecil" style="margin-bottom:10px">Memulai dari awal: <b>menghapus semua absensi, agenda, nilai, dan jadwal mengajar milik Anda</b> (semua semester). Akun dan data siswa tidak terhapus. Tindakan ini tidak bisa dibatalkan.</div>' +
+    '<label>Kata sandi Anda</label><input id="rs" type="password" autocomplete="current-password" style="max-width:260px"><div style="margin-top:10px"><button class="btn" style="background:var(--A)" onclick="dataReset()">Hapus semua data saya</button></div></div>' +
+    '<button class="btn sek" onclick="keluar()">Keluar</button>');
 };
+async function dataReset() {
+  var sandi = $('rs').value;
+  if (!sandi) return toast('Masukkan kata sandi Anda untuk konfirmasi.', true);
+  if (!confirm('Hapus SEMUA absensi, agenda, nilai, dan jadwal mengajar Anda? Tidak bisa dibatalkan.')) return;
+  var t = prompt('Ketik HAPUS (huruf besar) untuk melanjutkan.');
+  if (t !== 'HAPUS') return toast('Dibatalkan.', true);
+  var r = await jalan(function () { return call('dataReset', { sandi: sandi }); });
+  if (!r) return;
+  S.ctx = {}; await jalan(muatUlang); toast('Data Anda sudah dihapus. Silakan mulai dari awal.'); buka('beranda');
+}
 async function gantiSandi() {
   var r = await jalan(function () { return call('gantiSandi', { lama: $('pl').value, baru: $('pb').value }); }, 'Kata sandi berhasil diganti.');
   if (r) { S.token = r.token; simpanLokal('tok', S.token); S.saya.wajibGanti = false; S.ctx.wajibGanti = false; $('pl').value = ''; $('pb').value = ''; VIEWS.akun(); }
