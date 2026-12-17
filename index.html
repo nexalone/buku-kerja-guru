@@ -662,7 +662,7 @@ VIEWS.jadwal = async function () {
   var c = S.ctx.jadwal = S.ctx.jadwal || { guruId: S.saya.id };
   var d = await jalan(function () { return call('jadwalAmbil', { guruId: c.guruId }); });
   if (!d) return;
-  c.jam = d.jam; S.jam = d.jam; c.edit = {}; c.kotor = false;
+  c.jam = d.jam; S.jam = d.jam; c.edit = {}; c.kotor = false; c.ampu = d.ampu || [];
   d.rows.forEach(function (r) { c.edit[r[0] + '|' + r[1]] = { m: r[2], k: r[3] }; });
   jadwalRender();
 };
@@ -675,26 +675,58 @@ function jadwalInfo() {
   var n = jadwalHitung(), el = $('jdInfo');
   if (el) el.innerHTML = '<b>' + n.isi + '</b> jam mengajar terisi' + (n.sebagian ? ' · <span style="color:var(--A)">' + n.sebagian + ' baris belum lengkap</span>' : '') + (S.ctx.jadwal.kotor ? ' · <span style="color:var(--I)">belum disimpan</span>' : '');
 }
-function jadwalSlotHtml(x, kelas) {
+function jadwalSlotHtml(x) {
   var c = S.ctx.jadwal, key = x.hari + '|' + x.jam, v = c.edit[key] || { m: '', k: '' }, waktu = h(x.mulai) + '–' + h(x.selesai);
   var jm = '<div class="jm"><b>Jam ' + h(x.jam) + '</b><small>' + waktu + '</small></div>';
   if (x.ket) return '<div class="slot ket">' + jm + '<div class="kt">' + h(x.ket) + '</div></div>';
-  var ko = kelas.slice(); if (v.k && ko.indexOf(v.k) < 0) ko.push(v.k);
-  return '<div class="slot' + (v.m || v.k ? ' isi' : '') + '" data-key="' + key + '">' + jm +
-    '<input list="dlMapel" placeholder="Mata pelajaran" value="' + h(v.m) + '" oninput="jadwalIsi(\'' + key + '\',\'m\',this.value)">' +
-    '<select onchange="jadwalIsi(\'' + key + '\',\'k\',this.value)">' + opsi(ko, v.k, 'Kelas') + '</select>' +
+  var cur = v.k && v.m ? v.k + '|' + v.m : '', ops = c.ampu.map(function (p) { return [p[0] + '|' + p[1], p[0] + ' · ' + p[1]]; });
+  if (cur && !ops.some(function (o) { return o[0] === cur; })) ops.push([cur, v.k + ' · ' + v.m]);
+  return '<div class="slot' + (cur ? ' isi' : '') + '" data-key="' + key + '">' + jm +
+    '<select onchange="jadwalPilih(\'' + key + '\',this.value)">' + opsi(ops, cur, '— kosong —') + '</select>' +
     '<button class="btn kc sek" title="Salin ke jam berikutnya" onclick="jadwalSalin(\'' + key + '\')">↓</button></div>';
 }
+function jadwalPilih(key, val) {
+  var c = S.ctx.jadwal, i = val.indexOf('|');
+  if (i < 0) delete c.edit[key]; else c.edit[key] = { k: val.slice(0, i), m: val.slice(i + 1) };
+  c.kotor = true;
+  var row = document.querySelector('[data-key="' + key + '"]'); if (row) row.classList.toggle('isi', i >= 0);
+  jadwalInfo();
+}
+function ampuHtml() {
+  var c = S.ctx.jadwal, kelas = S.kelasSemua || [], pakai = {};
+  Object.keys(c.edit).forEach(function (k) { var v = c.edit[k]; if (v.m && v.k) pakai[v.k + '|' + v.m] = (pakai[v.k + '|' + v.m] || 0) + 1; });
+  var daftar = c.ampu.length ? c.ampu.map(function (p, i) {
+    var n = pakai[p[0] + '|' + p[1]] || 0;
+    return '<span class="chip" style="cursor:default">' + h(p[0]) + ' · ' + h(p[1]) + ' <small style="opacity:.7">' + n + ' jam</small> <a href="#" onclick="ampuHapus(' + i + ');return false" title="Hapus" style="color:var(--A);margin-left:6px;font-weight:700;text-decoration:none">×</a></span>';
+  }).join(' ') : '<span class="redup kecil">Belum ada. Tambahkan kelas dan mata pelajaran yang Anda ampu.</span>';
+  return '<div class="kartu noprint"><h3 style="margin-bottom:4px">1. Kelas dan mapel yang Anda ampu</h3>' +
+    '<div class="redup kecil" style="margin-bottom:8px">Satu guru boleh mengampu beberapa mapel, dan satu kelas boleh muncul di banyak jam.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + daftar + '</div>' +
+    '<div style="display:grid;grid-template-columns:90px 1fr auto;gap:6px;align-items:center"><select id="amK">' + opsi(kelas, '', 'Kelas') + '</select>' +
+    '<input id="amM" list="dlMapel" placeholder="Mata pelajaran" onkeydown="if(event.key===\'Enter\')ampuTambah()"><button class="btn kc" onclick="ampuTambah()">+ Tambah</button></div></div>';
+}
+function ampuTambah() {
+  var c = S.ctx.jadwal, k = $('amK').value, m = $('amM').value.replace(/\s+/g, ' ').trim();
+  if (!k || !m) return toast('Pilih kelas dan isi mata pelajaran.', true);
+  if (c.ampu.some(function (p) { return p[0] === k && p[1].toLowerCase() === m.toLowerCase(); })) return toast('Kelas dan mapel itu sudah ada.', true);
+  c.ampu.push([k, m]); c.kotor = true; jadwalRender();
+  var el = $('amM'); if (el) el.focus();
+}
+function ampuHapus(i) {
+  var c = S.ctx.jadwal, p = c.ampu[i], jam = Object.keys(c.edit).filter(function (k) { return c.edit[k].k === p[0] && c.edit[k].m === p[1]; });
+  if (jam.length && !confirm(p[0] + ' · ' + p[1] + ' dipakai di ' + jam.length + ' jam. Hapus dan kosongkan jam itu?')) return;
+  jam.forEach(function (k) { delete c.edit[k]; });
+  c.ampu.splice(i, 1); c.kotor = true; jadwalRender();
+}
 function jadwalRender() {
-  var admin = S.saya.peran === 'admin', c = S.ctx.jadwal, kelas = S.kelasSemua || [], y = window.scrollY;
+  var admin = S.saya.peran === 'admin', c = S.ctx.jadwal, y = window.scrollY, kelas = S.kelasSemua || [];
   var perHari = HARI.map(function (hr) {
     var sl = c.jam.filter(function (x) { return x.hari === hr; });
-    return sl.length ? '<div class="kartu"><h3 style="margin-bottom:4px;color:var(--hijau);letter-spacing:.04em">' + hr.toUpperCase() + '</h3>' + sl.map(function (x) { return jadwalSlotHtml(x, kelas); }).join('') + '</div>' : '';
+    return sl.length ? '<div class="kartu"><h3 style="margin-bottom:4px;color:var(--hijau);letter-spacing:.04em">' + hr.toUpperCase() + '</h3>' + sl.map(function (x) { return jadwalSlotHtml(x); }).join('') + '</div>' : '';
   }).join('');
   var pilih = admin ? '<div class="kartu noprint"><label>Isi / ubah jadwal guru</label><select onchange="jadwalGanti(this.value)">' + opsi(S.guru.filter(function (g) { return g.aktif === 'ya'; }).map(function (g) { return [g.id, g.nama + (g.id === S.saya.id ? ' (saya)' : '')]; }), c.guruId) + '</select></div>' : '';
   main('<div class="judul"><h2>Jadwal mengajar</h2><div class="noprint" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn kc sek" onclick="jadwalUnduh()">Unduh template</button><button class="btn kc sek" onclick="jadwalTempel()">Tempel dari Excel</button></div></div>' + pilih +
-    '<div class="catatan noprint">Isi <b>mata pelajaran</b> dan <b>kelas</b> pada jam Anda mengajar, kosongkan jam lainnya, lalu tekan <b>Simpan jadwal</b>. Tombol <b>↓</b> menyalin isian ke jam berikutnya. Jam berurutan dengan kelas dan mapel sama otomatis menjadi satu sesi (mis. jam 1-2) di absensi dan agenda.' + (kelas.length ? '' : '<br><b>Daftar kelas kosong.</b> Hubungi admin untuk memeriksa data siswa.') + '</div>' +
-    datalistMapel() + '<div class="noprint">' + perHari + '</div>' +
+    ampuHtml() + '<div class="catatan noprint"><b>2.</b> Pada setiap jam mengajar, pilih kelas dan mapel dari daftar di atas (mapel ikut otomatis), kosongkan jam lainnya, lalu tekan <b>Simpan jadwal</b>. Tombol <b>↓</b> menyalin pilihan ke jam berikutnya. Jam berurutan dengan kelas dan mapel sama otomatis menjadi satu sesi (mis. jam 1-2) di absensi dan agenda.' + (kelas.length ? '' : '<br><b>Daftar kelas kosong.</b> Hubungi admin untuk memeriksa data siswa.') + '</div>' +
+    datalistMapel() + (c.ampu.length ? '' : '<div class="kartu kosong noprint">Tambahkan kelas dan mapel di atas dulu, lalu pilih pada jam (atau pakai Tempel dari Excel).</div>') + '<div class="noprint">' + perHari + '</div>' +
     '<div class="bar-simpan noprint"><div class="info" id="jdInfo"></div><button class="btn" onclick="jadwalSimpanUI()">Simpan jadwal</button></div>' +
     (c.guruId === S.saya.id ? jadwalRingkasHtml() : ''));
   window.scrollTo(0, y);
@@ -735,9 +767,9 @@ async function jadwalSimpanUI() {
   if (n.sebagian) return toast(n.sebagian + ' baris hanya terisi mapel atau kelas saja. Lengkapi atau kosongkan.', true);
   var baris = [];
   Object.keys(c.edit).forEach(function (k) { var v = c.edit[k]; if (v.m || v.k) baris.push(k.split('|').concat([v.m, v.k])); });
-  var r = await jalan(function () { return call('jadwalSimpan', { guruId: c.guruId, baris: baris }); });
+  var r = await jalan(function () { return call('jadwalSimpan', { guruId: c.guruId, baris: baris, ampu: c.ampu }); });
   if (!r) return;
-  c.kotor = false;
+  c.kotor = false; c.ampu = r.ampu || c.ampu;
   if (c.guruId === S.saya.id) { await jalan(muatUlang); }
   toast('Jadwal tersimpan (' + r.jumlah + ' jam mengajar).'); jadwalRender();
 }
@@ -763,7 +795,7 @@ function jadwalTempelProses() {
     baru[x.hari + '|' + x.jam] = { m: m, k: k.toUpperCase().replace(/\s+/g, '') }; n++;
   });
   if (!n) return toast('Tidak ada baris jadwal yang terbaca. Pastikan kolom MAPEL dan KELAS terisi.', true);
-  c.edit = baru; c.kotor = true; tutup(); jadwalRender();
+  c.edit = baru; c.kotor = true; Object.keys(baru).forEach(function (k) { var v = baru[k]; if (!c.ampu.some(function (p) { return p[0] === v.k && p[1] === v.m; })) c.ampu.push([v.k, v.m]); }); tutup(); jadwalRender();
   toast(n + ' jam terisi dari tempelan' + (lewat ? ', ' + lewat + ' baris dilewati (tidak lengkap)' : '') + '. Periksa lalu tekan Simpan jadwal.');
 }
 
