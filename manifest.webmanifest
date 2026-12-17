@@ -1,0 +1,17 @@
+{
+  "name": "Buku Kerja Guru SMPN 1 Kaliwedi",
+  "short_name": "Buku Kerja",
+  "description": "Absensi, agenda, nilai, dan jadwal mengajar guru SMP Negeri 1 Kaliwedi",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f5c4d",
+  "theme_color": "#0f5c4d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
