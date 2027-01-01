@@ -254,6 +254,26 @@ function kelasAda() {
   return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
 }
 function siswaKelas(k) { return S.siswa.filter(function (s) { return s.kelas === k && s.aktif === 'ya'; }).sort(byNama); }
+var MAPEL = [["Pendidikan Agama Islam dan Budi Pekerti", "PAI-BP"], ["Bahasa Indonesia", "B. Ind"], ["Matematika", "MTK"], ["Pendidikan Pancasila", "PP"], ["Ilmu Pengetahuan Alam", "IPA"], ["Ilmu Pengetahuan Sosial", "IPS"], ["Bahasa Inggris", "B. Ing"], ["Pendidikan Jasmani Kesehatan dan Olah Raga", "Penjaskes"], ["Informatika", "Infor"], ["Bahasa Daerah", "B. Dae"], ["Prakarya", "Prak"], ["Seni Budaya", "SBY"], ["Seni Rupa", "SR"]];
+/** Nama panjang standar dari nama panjang atau pendek (tanpa beda huruf besar/kecil); selain itu dikembalikan apa adanya. */
+function mapelBaku(m) {
+  var t = String(m || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  for (var i = 0; i < MAPEL.length; i++) if (MAPEL[i][0].toLowerCase() === t || MAPEL[i][1].toLowerCase() === t) return MAPEL[i][0];
+  return String(m || '').replace(/\s+/g, ' ').trim();
+}
+/** Nama pendek untuk tempat sempit (tabel, chip). Mapel di luar daftar tetap ditulis utuh. */
+function pendek(m) { for (var i = 0; i < MAPEL.length; i++) if (MAPEL[i][0] === m) return MAPEL[i][1]; return m; }
+/** <option> daftar mapel; nilai yang tidak ada di daftar (data lama) tetap ikut supaya tidak hilang. */
+function mapelOpsi(sel) {
+  var o = MAPEL.map(function (p) { return '<option value="' + h(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + h(p[0]) + ' (' + h(p[1]) + ')</option>'; });
+  if (sel && !MAPEL.some(function (p) { return p[0] === sel; })) o.push('<option value="' + h(sel) + '" selected>' + h(sel) + '</option>');
+  return '<option value="">— pilih mapel —</option>' + o.join('');
+}
+function isiMapel(el, v) {
+  if (!el) return; v = mapelBaku(v);
+  if (v && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) { var o = document.createElement('option'); o.value = v; o.textContent = v; el.appendChild(o); }
+  el.value = v;
+}
 function mapelSaya() {
   var o = {};
   if (S.saya.mapel) S.saya.mapel.split(/[,;]/).forEach(function (m) { if (m.trim()) o[m.trim()] = 1; });
@@ -268,7 +288,7 @@ function chips(tgl, fn) {
   var jd = jadwalSaya(tgl);
   if (!jd.length) return '';
   return '<div class="chips noprint"><span class="kecil redup" style="align-self:center">Dari jadwal:</span>' + jd.map(function (j) {
-    return '<button type="button" class="chip" onclick="' + fn + '(\'' + j.id + '\')">' + h(j.kelas) + ' · ' + h(j.mapel) + ' · jam ' + h(j.jam) + '</button>';
+    return '<button type="button" class="chip" onclick="' + fn + '(\'' + j.id + '\')">' + h(j.kelas) + ' · ' + h(pendek(j.mapel)) + ' · jam ' + h(j.jam) + '</button>';
   }).join('') + '</div>';
 }
 function datalistMapel() { return '<datalist id="dlMapel">' + mapelSaya().map(function (m) { return '<option value="' + h(m) + '">'; }).join('') + '</datalist>'; }
@@ -491,7 +511,7 @@ function absRender() {
   main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'input', 'absTab') +
     '<div class="kartu"><div class="baris"><div><label>Tanggal</label><input type="date" value="' + c.tanggal + '" onchange="absUbah(\'tanggal\',this.value)"></div>' +
     '<div><label>Kelas</label><select onchange="absUbah(\'kelas\',this.value)">' + opsi(kl, c.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><input list="dlMapel" value="' + h(c.mapel) + '" onchange="absUbah(\'mapel\',this.value.trim())"></div>' +
+    '<div><label>Mata pelajaran</label><select onchange="absUbah(\'mapel\',this.value)">' + mapelOpsi(c.mapel) + '</select></div>' +
     '<div><label>Jam ke-</label><input value="' + h(c.jam) + '" placeholder="mis. 1-2" onchange="absUbah(\'jam\',this.value.trim())"></div></div>' + chips(c.tanggal, 'absPilih') + datalistMapel() + '</div>' +
     '<div class="kartu" id="absArea"></div>');
   absArea();
@@ -506,7 +526,7 @@ function absRekapForm() {
   var c = S.ctx.absensi, kl = kelasAda();
   main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'rekap', 'absTab') +
     '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select id="rk">' + opsi(kl, c.rkKelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><input id="rm" list="dlMapel" value="' + h(c.rkMapel || '') + '"></div>' +
+    '<div><label>Mata pelajaran</label><select id="rm">' + mapelOpsi(c.rkMapel || '') + '</select></div>' +
     '<div class="kecil"><button class="btn" onclick="absRekap()">Tampilkan</button></div></div>' + datalistMapel() + '</div><div id="hasil"></div>');
   if (c.rkKelas && c.rkMapel) absRekap();
 }
@@ -544,7 +564,7 @@ VIEWS.agenda = async function () {
   main('<div class="judul"><h2>Agenda mengajar</h2><div class="noprint" style="display:flex;gap:6px"><button class="btn kc sek" onclick="window.print()">Cetak</button><button class="btn kc" onclick="agendaForm()">+ Tambah agenda</button></div></div>' +
     '<div class="kartu noprint"><div class="baris"><div><label>Dari</label><input type="date" value="' + c.dari + '" onchange="S.ctx.agenda.dari=this.value;VIEWS.agenda()"></div><div><label>Sampai</label><input type="date" value="' + c.sampai + '" onchange="S.ctx.agenda.sampai=this.value;VIEWS.agenda()"></div></div></div>' +
     (c.daftar.length ? c.daftar.map(function (a) {
-      return '<div class="kartu agenda"><div class="baris" style="align-items:flex-start"><div style="flex:3 1 220px"><b>' + h(a.materi) + '</b><div class="redup kecil">' + tglIndo(a.tanggal) + ' · ' + h(a.kelas) + ' · ' + h(a.mapel) + ' · jam ' + h(a.jam) + '</div>' +
+      return '<div class="kartu agenda"><div class="baris" style="align-items:flex-start"><div style="flex:3 1 220px"><b>' + h(a.materi) + '</b><div class="redup kecil">' + tglIndo(a.tanggal) + ' · ' + h(a.kelas) + ' · ' + h(pendek(a.mapel)) + ' · jam ' + h(a.jam) + '</div>' +
         (a.kegiatan ? '<div style="margin-top:6px"><span class="redup kecil">Kegiatan:</span> ' + h(a.kegiatan) + '</div>' : '') +
         (a.catatan ? '<div style="margin-top:4px"><span class="redup kecil">Catatan:</span> ' + h(a.catatan) + '</div>' : '') + '</div>' +
         '<div class="noprint kecil" style="flex:0 0 auto;display:flex;gap:6px"><button class="btn kc sek" onclick="agendaForm(\'' + a.id + '\')">Ubah</button><button class="btn kc sek" onclick="agendaHapus(\'' + a.id + '\')">Hapus</button></div></div></div>';
@@ -556,7 +576,7 @@ function agendaForm(id, awal) {
   modal('<h3 style="margin-bottom:12px">' + (id ? 'Ubah agenda' : 'Agenda baru') + '</h3>' +
     '<div class="baris" style="margin-bottom:10px"><div><label>Tanggal</label><input id="ag_t" type="date" value="' + a.tanggal + '" onchange="agChips()"></div>' +
     '<div><label>Kelas</label><select id="ag_k">' + opsi(kelasAda(), a.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><input id="ag_m" list="dlMapel" value="' + h(a.mapel) + '"></div><div><label>Jam ke-</label><input id="ag_j" value="' + h(a.jam) + '" placeholder="mis. 1-2"></div></div>' +
+    '<div><label>Mata pelajaran</label><select id="ag_m">' + mapelOpsi(a.mapel) + '</select></div><div><label>Jam ke-</label><input id="ag_j" value="' + h(a.jam) + '" placeholder="mis. 1-2"></div></div>' +
     '<div id="agChips">' + chips(a.tanggal, 'agPilih') + '</div>' + datalistMapel() +
     '<div style="margin:10px 0"><label>Materi / topik pembelajaran</label><input id="ag_ma" value="' + h(a.materi) + '"></div>' +
     '<div style="margin-bottom:10px"><label>Kegiatan pembelajaran</label><textarea id="ag_ke">' + h(a.kegiatan) + '</textarea></div>' +
@@ -566,7 +586,7 @@ function agendaForm(id, awal) {
 function agChips() { $('agChips').innerHTML = chips($('ag_t').value || hariIni(), 'agPilih'); }
 function agPilih(id) {
   var j = S.jadwal.filter(function (x) { return x.id === id; })[0];
-  $('ag_k').value = j.kelas; $('ag_m').value = j.mapel; $('ag_j').value = j.jam;
+  $('ag_k').value = j.kelas; isiMapel($('ag_m'), j.mapel); $('ag_j').value = j.jam;
 }
 async function agendaSimpan() {
   var f = S.ctx.agenda.form;
@@ -597,7 +617,7 @@ async function nilaiMuat() {
 function nilaiRender() {
   var c = S.ctx.nilai;
   var filter = '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select onchange="nilaiPilih(\'kelas\',this.value)">' + opsi(kelasAda(), c.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><input list="dlMapel" value="' + h(c.mapel) + '" onchange="nilaiPilih(\'mapel\',this.value.trim())"></div></div>' + datalistMapel() + '</div>';
+    '<div><label>Mata pelajaran</label><select onchange="nilaiPilih(\'mapel\',this.value)">' + mapelOpsi(c.mapel) + '</select></div></div>' + datalistMapel() + '</div>';
   var t = tabs([['input', 'Input Nilai'], ['rekap', 'Rekap Nilai']], c.tab, 'nilaiTab');
   if (!c.kelas || !c.mapel) return main(t + filter + '<div class="kartu kosong">Pilih kelas dan mata pelajaran.</div>');
   if (!c.daftar) return main(t + filter + '<div class="kosong">Memuat…</div>');
@@ -606,7 +626,7 @@ function nilaiRender() {
 function nilaiDaftarHtml() {
   var c = S.ctx.nilai;
   var urut = c.daftar.slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
-  return '<div class="judul"><h3>Penilaian ' + h(c.kelas) + ' · ' + h(c.mapel) + '</h3><button class="btn kc" onclick="nilaiBaru()">+ Penilaian baru</button></div>' +
+  return '<div class="judul"><h3>Penilaian ' + h(c.kelas) + ' · ' + h(pendek(c.mapel)) + '</h3><button class="btn kc" onclick="nilaiBaru()">+ Penilaian baru</button></div>' +
     (urut.length ? urut.map(function (n) {
       var v = Object.keys(n.data).map(function (k) { return n.data[k]; }), rata = v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0;
       return '<div class="kartu"><div class="baris" style="align-items:center"><div style="flex:3 1 200px"><b>' + h(n.judul) + '</b><div class="redup kecil">' + h(JENIS_NAMA[n.jenis]) + ' · ' + tglPendek(n.tanggal) + ' · terisi ' + v.length + '/' + siswaKelas(c.kelas).length + ' siswa' + (v.length ? ' · rata-rata ' + rata.toFixed(1) : '') + '</div></div>' +
@@ -680,7 +700,7 @@ function nilaiRekapHtml() {
   var tuntas = rows.filter(function (x) { return x.r.akhir !== null && x.r.akhir >= kktp; }).length;
   var ada = rows.filter(function (x) { return x.r.akhir !== null; }).length;
   var f = function (v) { return v === undefined ? '–' : v.toFixed(1).replace(/\.0$/, ''); };
-  return '<div class="kartu"><div class="judul"><div><h3>Rekap nilai ' + h(c.kelas) + ' · ' + h(c.mapel) + '</h3><div class="redup kecil">KKTP ' + kktp + ' · bobot Tugas ' + S.set.bobotTugas + '% · Harian ' + S.set.bobotHarian + '% · STS ' + S.set.bobotSTS + '% · SAS ' + S.set.bobotSAS + '% · ' + h(S.set.tahun) + ' ' + h(S.set.semester) + '</div></div>' +
+  return '<div class="kartu"><div class="judul"><div><h3>Rekap nilai ' + h(c.kelas) + ' · ' + h(pendek(c.mapel)) + '</h3><div class="redup kecil">KKTP ' + kktp + ' · bobot Tugas ' + S.set.bobotTugas + '% · Harian ' + S.set.bobotHarian + '% · STS ' + S.set.bobotSTS + '% · SAS ' + S.set.bobotSAS + '% · ' + h(S.set.tahun) + ' ' + h(S.set.semester) + '</div></div>' +
     '<div class="noprint" style="display:flex;gap:6px"><button class="btn kc sek" onclick="nilaiCsv()">Unduh CSV</button><button class="btn kc sek" onclick="window.print()">Cetak</button></div></div>' +
     (ada && rows.some(function (x) { return !x.r.lengkap; }) ? '<div class="catatan">Sebagian jenis penilaian belum ada nilainya. Nilai akhir sementara dihitung dari jenis yang sudah terisi (bobot disesuaikan).</div>' : '') +
     '<div class="geser"><table><tr><th class="n">No</th><th>Nama</th>' + JENIS.map(function (j) { return '<th class="n">' + j + '<br>(' + jml[j] + ')</th>'; }).join('') + '<th class="n">Akhir</th><th class="n">Ket.</th></tr>' +
@@ -738,8 +758,8 @@ function jadwalSlotHtml(x) {
   var c = S.ctx.jadwal, key = x.hari + '|' + x.jam, v = c.edit[key] || { m: '', k: '' }, waktu = h(x.mulai) + '–' + h(x.selesai);
   var jm = '<div class="jm"><b>Jam ' + h(x.jam) + '</b><small>' + waktu + '</small></div>';
   if (x.ket) return '<div class="slot ket">' + jm + '<div class="kt">' + h(x.ket) + '</div></div>';
-  var cur = v.k && v.m ? v.k + '|' + v.m : '', ops = c.ampu.map(function (p) { return [p[0] + '|' + p[1], p[0] + ' · ' + p[1]]; });
-  if (cur && !ops.some(function (o) { return o[0] === cur; })) ops.push([cur, v.k + ' · ' + v.m]);
+  var cur = v.k && v.m ? v.k + '|' + v.m : '', ops = c.ampu.map(function (p) { return [p[0] + '|' + p[1], p[0] + ' · ' + pendek(p[1])]; });
+  if (cur && !ops.some(function (o) { return o[0] === cur; })) ops.push([cur, v.k + ' · ' + pendek(v.m)]);
   return '<div class="slot' + (cur ? ' isi' : '') + '" data-key="' + key + '">' + jm +
     '<select onchange="jadwalPilih(\'' + key + '\',this.value)">' + opsi(ops, cur, '— kosong —') + '</select>' +
     '<button class="btn kc sek" title="Salin ke jam berikutnya" onclick="jadwalSalin(\'' + key + '\')">↓</button></div>';
@@ -756,19 +776,18 @@ function ampuHtml() {
   Object.keys(c.edit).forEach(function (k) { var v = c.edit[k]; if (v.m && v.k) pakai[v.k + '|' + v.m] = (pakai[v.k + '|' + v.m] || 0) + 1; });
   var daftar = c.ampu.length ? c.ampu.map(function (p, i) {
     var n = pakai[p[0] + '|' + p[1]] || 0;
-    return '<span class="chip" style="cursor:default">' + h(p[0]) + ' · ' + h(p[1]) + ' <small style="opacity:.7">' + n + ' jam</small> <a href="#" onclick="ampuHapus(' + i + ');return false" title="Hapus" style="color:var(--A);margin-left:6px;font-weight:700;text-decoration:none">×</a></span>';
+    return '<span class="chip" style="cursor:default">' + h(p[0]) + ' · ' + h(pendek(p[1])) + ' <small style="opacity:.7">' + n + ' jam</small> <a href="#" onclick="ampuHapus(' + i + ');return false" title="Hapus" style="color:var(--A);margin-left:6px;font-weight:700;text-decoration:none">×</a></span>';
   }).join(' ') : '<span class="redup kecil">Belum ada. Tambahkan kelas dan mata pelajaran yang Anda ampu.</span>';
   return '<div class="kartu noprint"><h3 style="margin-bottom:4px">1. Kelas dan mapel yang Anda ampu</h3>' +
     '<div class="redup kecil" style="margin-bottom:8px">Satu guru boleh mengampu beberapa mapel, dan satu kelas boleh muncul di banyak jam.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + daftar + '</div>' +
     '<div style="display:grid;grid-template-columns:90px 1fr auto;gap:6px;align-items:center"><select id="amK">' + opsi(kelas, '', 'Kelas') + '</select>' +
-    '<input id="amM" list="dlMapel" placeholder="Mata pelajaran" onkeydown="if(event.key===\'Enter\')ampuTambah()"><button class="btn kc" onclick="ampuTambah()">+ Tambah</button></div></div>';
+    '<select id="amM">' + mapelOpsi('') + '</select><button class="btn kc" onclick="ampuTambah()">+ Tambah</button></div></div>';
 }
 function ampuTambah() {
-  var c = S.ctx.jadwal, k = $('amK').value, m = $('amM').value.replace(/\s+/g, ' ').trim();
+  var c = S.ctx.jadwal, k = $('amK').value, m = $('amM').value;
   if (!k || !m) return toast('Pilih kelas dan isi mata pelajaran.', true);
   if (c.ampu.some(function (p) { return p[0] === k && p[1].toLowerCase() === m.toLowerCase(); })) return toast('Kelas dan mapel itu sudah ada.', true);
   c.ampu.push([k, m]); c.kotor = true; jadwalRender();
-  var el = $('amM'); if (el) el.focus();
 }
 function ampuHapus(i) {
   var c = S.ctx.jadwal, p = c.ampu[i], jam = Object.keys(c.edit).filter(function (k) { return c.edit[k].k === p[0] && c.edit[k].m === p[1]; });
@@ -795,7 +814,7 @@ function jadwalRingkasHtml() {
   var per = HARI.map(function (hr) {
     var jd = S.jadwal.filter(function (j) { return j.hari === hr; }).sort(byJam);
     return jd.length ? '<div class="hari">' + hr + '</div>' + jd.map(function (j) {
-      return '<div class="jd"><span class="jm">Jam ' + h(j.jam) + '</span><span class="ket"><b>' + h(j.kelas) + '</b> · ' + h(j.mapel) + '<div class="redup kecil">' + h(j.mulai) + '–' + h(j.selesai) + '</div></span></div>';
+      return '<div class="jd"><span class="jm">Jam ' + h(j.jam) + '</span><span class="ket"><b>' + h(j.kelas) + '</b> · ' + h(pendek(j.mapel)) + '<div class="redup kecil">' + h(j.mulai) + '–' + h(j.selesai) + '</div></span></div>';
     }).join('') : '';
   }).join('');
   return '<div class="kartu" style="margin-top:14px"><div class="judul" style="margin-bottom:4px"><h3>Jadwal tersimpan</h3><button class="btn kc sek noprint" onclick="window.print()">Cetak</button></div>' + (per || '<div class="kosong">Belum ada jadwal tersimpan.</div>') + '</div>';
@@ -847,7 +866,7 @@ function jadwalTempelProses() {
   var c = S.ctx.jadwal, baris = parseTabel($('jt').value, /^hari$/i), baru = {}, n = 0, lewat = 0;
   var ada = {}; c.jam.forEach(function (x) { ada[x.hari.toUpperCase() + '|' + x.jam] = x; });
   baris.forEach(function (b) {
-    var x = ada[String(b[0] || '').trim().toUpperCase() + '|' + String(parseInt(b[1], 10))], m = String(b[4] || '').trim(), k = String(b[5] || '').trim();
+    var x = ada[String(b[0] || '').trim().toUpperCase() + '|' + String(parseInt(b[1], 10))], m = mapelBaku(b[4]), k = String(b[5] || '').trim();
     if (!x || x.ket) return;
     if (!m && !k) return;
     if (!m || !k) { lewat++; return; }
@@ -906,7 +925,7 @@ async function adMonitor() {
   adBody('<div class="kartu"><div class="baris" style="align-items:center"><div><label>Tanggal</label><input type="date" value="' + c.tgl + '" onchange="S.ctx.admin.tgl=this.value||hariIni();adMonitor()"></div>' +
     '<div class="kecil" style="flex:2 1 200px"><b>' + tglIndo(c.tgl) + '</b><br>' + lengkap + ' dari ' + d.length + ' jam mengajar sudah lengkap (absensi &amp; agenda)</div></div></div>' +
     '<div class="geser"><table><tr><th>Guru</th><th>Kelas</th><th>Mapel</th><th class="n">Jam</th><th class="n">Absensi</th><th class="n">Agenda</th></tr>' +
-    (d.length ? d.map(function (x) { return '<tr><td>' + h(x.guru) + '</td><td>' + h(x.kelas) + '</td><td>' + h(x.mapel) + '</td><td class="n">' + h(x.jam) + '</td><td class="n">' + lb(x.absensi) + '</td><td class="n">' + lb(x.agenda) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="kosong">Tidak ada jadwal pada hari ini.</td></tr>') + '</table></div>');
+    (d.length ? d.map(function (x) { return '<tr><td>' + h(x.guru) + '</td><td>' + h(x.kelas) + '</td><td>' + h(pendek(x.mapel)) + '</td><td class="n">' + h(x.jam) + '</td><td class="n">' + lb(x.absensi) + '</td><td class="n">' + lb(x.agenda) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="kosong">Tidak ada jadwal pada hari ini.</td></tr>') + '</table></div>');
 }
 
 async function adGuru() {
@@ -997,7 +1016,7 @@ async function adCek() {
     '<div class="kartu"' + (bentrok.length ? ' style="border-color:var(--emas)"' : '') + '><h3 style="margin-bottom:6px">Kelas dipegang lebih dari satu guru pada jam yang sama (' + bentrok.length + ')</h3>' +
     (bentrok.length ? '<p class="redup kecil" style="margin:0 0 8px">Bisa sah (guru pendamping, praktik berkelompok), tetapi sering salah ketik kelas atau jam. Minta guru yang bersangkutan memeriksa.</p>' + bentrok.map(function (k) {
       var x = k.split('|');
-      return '<div class="jd"><span class="jm" style="min-width:110px">' + x[0] + ' jam ' + x[1] + '</span><span class="ket"><b>' + h(x[2]) + '</b> · ' + peta[k].map(function (g) { return h(g.guru) + ' (' + h(g.mapel) + ')'; }).join(', ') + '</span></div>';
+      return '<div class="jd"><span class="jm" style="min-width:110px">' + x[0] + ' jam ' + x[1] + '</span><span class="ket"><b>' + h(x[2]) + '</b> · ' + peta[k].map(function (g) { return h(g.guru) + ' (' + h(pendek(g.mapel)) + ')'; }).join(', ') + '</span></div>';
     }).join('') : '<div class="redup">Tidak ada bentrok kelas.</div>') + '</div>' +
     '<div class="kartu"><h3 style="margin-bottom:6px">Belum mengisi jadwal (' + belum.length + ')</h3>' + (belum.length ? '<div>' + belum.map(function (g) { return '<span class="lencana no2" style="margin:2px 4px 2px 0">' + h(g.nama) + '</span>'; }).join('') + '</div>' : '<div class="redup">Semua guru sudah mengisi.</div>') + '</div>' +
     '<div class="geser"><table><tr><th>Guru</th><th class="n">Jam/minggu</th><th class="n">Kelas</th></tr>' + sudah.map(function (g) {
