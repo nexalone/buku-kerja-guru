@@ -251,6 +251,7 @@ function kelasAda() {
   var o = {};
   S.siswa.forEach(function (s) { if (s.aktif === 'ya') o[s.kelas] = 1; });
   S.jadwal.forEach(function (j) { o[j.kelas] = 1; });
+  (S.ampu || []).forEach(function (p) { o[p[0]] = 1; });
   return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
 }
 function siswaKelas(k) { return S.siswa.filter(function (s) { return s.kelas === k && s.aktif === 'ya'; }).sort(byNama); }
@@ -264,10 +265,25 @@ function mapelBaku(m) {
 /** Nama pendek untuk tempat sempit (tabel, chip). Mapel di luar daftar tetap ditulis utuh. */
 function pendek(m) { for (var i = 0; i < MAPEL.length; i++) if (MAPEL[i][0] === m) return MAPEL[i][1]; return m; }
 /** <option> daftar mapel; nilai yang tidak ada di daftar (data lama) tetap ikut supaya tidak hilang. */
-function mapelOpsi(sel) {
-  var o = MAPEL.map(function (p) { return '<option value="' + h(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + h(p[0]) + ' (' + h(p[1]) + ')</option>'; });
-  if (sel && !MAPEL.some(function (p) { return p[0] === sel; })) o.push('<option value="' + h(sel) + '" selected>' + h(sel) + '</option>');
-  return '<option value="">— pilih mapel —</option>' + o.join('');
+/** Mapel yang boleh dipilih: yang diampu guru (pada kelas terpilih bila ada). Tanpa data ampu (mis. admin) -> semua mapel standar. */
+function mapelUntuk(kelas, semua) {
+  var a = S.ampu || [], n = [];
+  if (semua || !a.length) return MAPEL.map(function (p) { return p[0]; });
+  a.forEach(function (p) { if ((!kelas || p[0] === kelas) && n.indexOf(p[1]) < 0) n.push(p[1]); });
+  return n.sort(function (x, y) { var i = idxMapel(x), j = idxMapel(y); return i - j || x.localeCompare(y, 'id'); });
+}
+function idxMapel(m) { for (var i = 0; i < MAPEL.length; i++) if (MAPEL[i][0] === m) return i; return 99; }
+function mapelOpsi(sel, kelas, semua) {
+  var n = mapelUntuk(kelas, semua);
+  if (sel && n.indexOf(sel) < 0) n.push(sel);
+  var o = n.map(function (m) { var p = pendek(m); return '<option value="' + h(m) + '"' + (m === sel ? ' selected' : '') + '>' + h(m) + (p !== m ? ' (' + h(p) + ')' : '') + '</option>'; });
+  return '<option value="">' + (kelas || !(S.ampu || []).length ? '— pilih mapel —' : '— pilih kelas dulu —') + '</option>' + o.join('');
+}
+/** Mapel otomatis terpilih bila kelas hanya punya satu mapel; dikosongkan bila tidak cocok dengan kelas baru. */
+function mapelCocok(kelas, mapel) {
+  var n = mapelUntuk(kelas);
+  if (mapel && n.indexOf(mapel) >= 0) return mapel;
+  return (kelas && (S.ampu || []).length && n.length === 1) ? n[0] : '';
 }
 function isiMapel(el, v) {
   if (!el) return; v = mapelBaku(v);
@@ -334,7 +350,7 @@ function keluar(pesan) {
 }
 async function muatUlang() {
   var d = await call('boot');
-  S.saya = d.saya; S.set = d.set; S.siswa = d.siswa; S.jadwal = d.jadwal; S.guru = d.guru; S.pendaftar = d.pendaftar || []; S.peringatan = d.peringatan || ''; S.jam = d.jam || []; S.kelasSemua = d.kelas || [];
+  S.saya = d.saya; S.set = d.set; S.siswa = d.siswa; S.jadwal = d.jadwal; S.guru = d.guru; S.pendaftar = d.pendaftar || []; S.peringatan = d.peringatan || ''; S.jam = d.jam || []; S.ampu = d.ampu || []; S.kelasSemua = d.kelas || [];
 }
 async function mulai() {
   var ok = await jalan(async function () { await muatUlang(); return true; });
@@ -427,7 +443,7 @@ async function absMuat() {
   siswaKelas(c.kelas).forEach(function (s) { c.data[s.id] = (ada && ada[s.id]) || 'H'; if (ada) c.dicek[s.id] = 1; });
   absRender();
 }
-function absUbah(k, v) { S.ctx.absensi[k] = v; absMuat(); }
+function absUbah(k, v) { var c = S.ctx.absensi; c[k] = v; if (k === 'kelas') c.mapel = mapelCocok(v, c.mapel); absMuat(); }
 function absPilih(id) {
   var j = S.jadwal.filter(function (x) { return x.id === id; })[0], c = S.ctx.absensi;
   c.kelas = j.kelas; c.mapel = j.mapel; c.jam = j.jam; absMuat();
@@ -511,7 +527,7 @@ function absRender() {
   main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'input', 'absTab') +
     '<div class="kartu"><div class="baris"><div><label>Tanggal</label><input type="date" value="' + c.tanggal + '" onchange="absUbah(\'tanggal\',this.value)"></div>' +
     '<div><label>Kelas</label><select onchange="absUbah(\'kelas\',this.value)">' + opsi(kl, c.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><select onchange="absUbah(\'mapel\',this.value)">' + mapelOpsi(c.mapel) + '</select></div>' +
+    '<div><label>Mata pelajaran</label><select onchange="absUbah(\'mapel\',this.value)">' + mapelOpsi(c.mapel, c.kelas) + '</select></div>' +
     '<div><label>Jam ke-</label><input value="' + h(c.jam) + '" placeholder="mis. 1-2" onchange="absUbah(\'jam\',this.value.trim())"></div></div>' + chips(c.tanggal, 'absPilih') + datalistMapel() + '</div>' +
     '<div class="kartu" id="absArea"></div>');
   absArea();
@@ -525,8 +541,8 @@ async function absSimpan() {
 function absRekapForm() {
   var c = S.ctx.absensi, kl = kelasAda();
   main(tabs([['input', 'Isi Absensi'], ['rekap', 'Rekap']], 'rekap', 'absTab') +
-    '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select id="rk">' + opsi(kl, c.rkKelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><select id="rm">' + mapelOpsi(c.rkMapel || '') + '</select></div>' +
+    '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select id="rk" onchange="var c=S.ctx.absensi;c.rkKelas=this.value;c.rkMapel=mapelCocok(this.value,$(\'rm\').value);$(\'rm\').innerHTML=mapelOpsi(c.rkMapel,this.value)">' + opsi(kl, c.rkKelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><select id="rm">' + mapelOpsi(c.rkMapel || '', c.rkKelas) + '</select></div>' +
     '<div class="kecil"><button class="btn" onclick="absRekap()">Tampilkan</button></div></div>' + datalistMapel() + '</div><div id="hasil"></div>');
   if (c.rkKelas && c.rkMapel) absRekap();
 }
@@ -575,18 +591,19 @@ function agendaForm(id, awal) {
   c.form = { id: id || '', tanggal: a.tanggal, kelas: a.kelas, mapel: a.mapel, jam: a.jam };
   modal('<h3 style="margin-bottom:12px">' + (id ? 'Ubah agenda' : 'Agenda baru') + '</h3>' +
     '<div class="baris" style="margin-bottom:10px"><div><label>Tanggal</label><input id="ag_t" type="date" value="' + a.tanggal + '" onchange="agChips()"></div>' +
-    '<div><label>Kelas</label><select id="ag_k">' + opsi(kelasAda(), a.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><select id="ag_m">' + mapelOpsi(a.mapel) + '</select></div><div><label>Jam ke-</label><input id="ag_j" value="' + h(a.jam) + '" placeholder="mis. 1-2"></div></div>' +
+    '<div><label>Kelas</label><select id="ag_k" onchange="agKelas()">' + opsi(kelasAda(), a.kelas, '— pilih —') + '</select></div>' +
+    '<div><label>Mata pelajaran</label><select id="ag_m">' + mapelOpsi(a.mapel, a.kelas) + '</select></div><div><label>Jam ke-</label><input id="ag_j" value="' + h(a.jam) + '" placeholder="mis. 1-2"></div></div>' +
     '<div id="agChips">' + chips(a.tanggal, 'agPilih') + '</div>' + datalistMapel() +
     '<div style="margin:10px 0"><label>Materi / topik pembelajaran</label><input id="ag_ma" value="' + h(a.materi) + '"></div>' +
     '<div style="margin-bottom:10px"><label>Kegiatan pembelajaran</label><textarea id="ag_ke">' + h(a.kegiatan) + '</textarea></div>' +
     '<div style="margin-bottom:14px"><label>Catatan (kendala, tindak lanjut)</label><textarea id="ag_ca">' + h(a.catatan) + '</textarea></div>' +
     '<div class="baris"><button class="btn sek" onclick="tutup()">Batal</button><button class="btn" onclick="agendaSimpan()">Simpan</button></div>');
 }
+function agKelas() { var k = $('ag_k').value, m = mapelCocok(k, $('ag_m').value); $('ag_m').innerHTML = mapelOpsi(m, k); $('ag_m').value = m; }
 function agChips() { $('agChips').innerHTML = chips($('ag_t').value || hariIni(), 'agPilih'); }
 function agPilih(id) {
   var j = S.jadwal.filter(function (x) { return x.id === id; })[0];
-  $('ag_k').value = j.kelas; isiMapel($('ag_m'), j.mapel); $('ag_j').value = j.jam;
+  $('ag_k').value = j.kelas; agKelas(); isiMapel($('ag_m'), j.mapel); $('ag_j').value = j.jam;
 }
 async function agendaSimpan() {
   var f = S.ctx.agenda.form;
@@ -608,7 +625,7 @@ VIEWS.nilai = async function () {
   if (c.kelas && c.mapel && !c.daftar) await nilaiMuat();
 };
 function nilaiTab(t) { S.ctx.nilai.tab = t; S.ctx.nilai.edit = null; nilaiRender(); }
-function nilaiPilih(k, v) { var c = S.ctx.nilai; c[k] = v; c.daftar = null; c.edit = null; nilaiRender(); if (c.kelas && c.mapel) nilaiMuat(); }
+function nilaiPilih(k, v) { var c = S.ctx.nilai; c[k] = v; if (k === 'kelas') c.mapel = mapelCocok(v, c.mapel); c.daftar = null; c.edit = null; nilaiRender(); if (c.kelas && c.mapel) nilaiMuat(); }
 async function nilaiMuat() {
   var c = S.ctx.nilai;
   var d = await jalan(function () { return call('nilaiDaftar', { kelas: c.kelas, mapel: c.mapel }); });
@@ -617,7 +634,7 @@ async function nilaiMuat() {
 function nilaiRender() {
   var c = S.ctx.nilai;
   var filter = '<div class="kartu noprint"><div class="baris"><div><label>Kelas</label><select onchange="nilaiPilih(\'kelas\',this.value)">' + opsi(kelasAda(), c.kelas, '— pilih —') + '</select></div>' +
-    '<div><label>Mata pelajaran</label><select onchange="nilaiPilih(\'mapel\',this.value)">' + mapelOpsi(c.mapel) + '</select></div></div>' + datalistMapel() + '</div>';
+    '<div><label>Mata pelajaran</label><select onchange="nilaiPilih(\'mapel\',this.value)">' + mapelOpsi(c.mapel, c.kelas) + '</select></div></div>' + datalistMapel() + '</div>';
   var t = tabs([['input', 'Input Nilai'], ['rekap', 'Rekap Nilai']], c.tab, 'nilaiTab');
   if (!c.kelas || !c.mapel) return main(t + filter + '<div class="kartu kosong">Pilih kelas dan mata pelajaran.</div>');
   if (!c.daftar) return main(t + filter + '<div class="kosong">Memuat…</div>');
@@ -781,7 +798,7 @@ function ampuHtml() {
   return '<div class="kartu noprint"><h3 style="margin-bottom:4px">1. Kelas dan mapel yang Anda ampu</h3>' +
     '<div class="redup kecil" style="margin-bottom:8px">Satu guru boleh mengampu beberapa mapel, dan satu kelas boleh muncul di banyak jam.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + daftar + '</div>' +
     '<div style="display:grid;grid-template-columns:90px 1fr auto;gap:6px;align-items:center"><select id="amK">' + opsi(kelas, '', 'Kelas') + '</select>' +
-    '<select id="amM">' + mapelOpsi('') + '</select><button class="btn kc" onclick="ampuTambah()">+ Tambah</button></div></div>';
+    '<select id="amM">' + mapelOpsi('', '', true) + '</select><button class="btn kc" onclick="ampuTambah()">+ Tambah</button></div></div>';
 }
 function ampuTambah() {
   var c = S.ctx.jadwal, k = $('amK').value, m = $('amM').value;
