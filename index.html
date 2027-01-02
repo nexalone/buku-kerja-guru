@@ -757,6 +757,10 @@ function nilaiCsv() {
 /* ---------- jadwal ---------- */
 VIEWS.jadwal = async function () {
   var c = S.ctx.jadwal = S.ctx.jadwal || { guruId: S.saya.id };
+  if (c.guruId === S.saya.id) {   // selalu ambil jadwal induk terbaru dari admin
+    var sk = await jalan(function () { return call('jadwalSinkron', {}); });
+    if (sk) { S.terkunci = sk.terkunci; S.jadwal = sk.jadwal; S.jam = sk.jam; S.ampu = sk.ampu; }
+  }
   if (S.terkunci && c.guruId === S.saya.id && S.saya.peran !== 'admin') {
     main('<div class="catatan"><b>Jadwal Anda diatur oleh admin</b> (sesuai jadwal induk sekolah) dan otomatis disamakan setiap kali Anda masuk. Jika ada yang keliru, hubungi admin.</div>' + (S.jadwal.length ? jadwalRingkasHtml() : '<div class="kosong-ilu"><b>Belum ada jam mengajar di jadwal Anda.</b></div>'));
     return;
@@ -825,10 +829,10 @@ function jadwalRender() {
   }).join('');
   var pilih = admin ? '<div class="kartu noprint"><label>Isi / ubah jadwal guru</label><select onchange="jadwalGanti(this.value)">' + opsi(S.guru.filter(function (g) { return g.aktif === 'ya'; }).map(function (g) { return [g.id, g.nama + (g.id === S.saya.id ? ' (saya)' : '')]; }), c.guruId) + '</select></div>' : '';
   main('<div class="judul"><h2>Jadwal mengajar</h2><div class="noprint" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn kc sek" onclick="jadwalUnduh()">Unduh template</button><button class="btn kc sek" onclick="jadwalTempel()">Tempel dari Excel</button></div></div>' + pilih +
-    ampuHtml() + '<div class="catatan noprint"><b>2.</b> Pada setiap jam mengajar, pilih kelas dan mapel dari daftar di atas (mapel ikut otomatis), kosongkan jam lainnya, lalu tekan <b>Simpan jadwal</b>. Tombol <b>↓</b> menyalin pilihan ke jam berikutnya. Jam berurutan dengan kelas dan mapel sama otomatis menjadi satu sesi (mis. jam 1-2) di absensi dan agenda.' + (kelas.length ? '' : '<br><b>Daftar kelas kosong.</b> Hubungi admin untuk memeriksa data siswa.') + '</div>' +
+    (c.guruId === S.saya.id ? jadwalRingkasHtml() : '') + ampuHtml() + '<div class="catatan noprint"><b>2.</b> Pada setiap jam mengajar, pilih kelas dan mapel dari daftar di atas (mapel ikut otomatis), kosongkan jam lainnya, lalu tekan <b>Simpan jadwal</b>. Tombol <b>↓</b> menyalin pilihan ke jam berikutnya. Jam berurutan dengan kelas dan mapel sama otomatis menjadi satu sesi (mis. jam 1-2) di absensi dan agenda.' + (kelas.length ? '' : '<br><b>Daftar kelas kosong.</b> Hubungi admin untuk memeriksa data siswa.') + '</div>' +
     datalistMapel() + (c.ampu.length ? '' : '<div class="kartu kosong noprint">Tambahkan kelas dan mapel di atas dulu, lalu pilih pada jam (atau pakai Tempel dari Excel).</div>') + '<div class="noprint">' + perHari + '</div>' +
     '<div class="bar-simpan noprint"><div class="info" id="jdInfo"></div><button class="btn" onclick="jadwalSimpanUI()">Simpan jadwal</button></div>' +
-    (c.guruId === S.saya.id ? jadwalRingkasHtml() : ''));
+    '');
   window.scrollTo(0, y);
   jadwalInfo();
 }
