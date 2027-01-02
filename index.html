@@ -83,6 +83,7 @@ td.n,th.n{text-align:center}
 .agenda{border-left:4px solid var(--hijau)}
 .kosong{text-align:center;color:var(--redup);padding:28px 10px}
 .hari{font-weight:700;color:var(--hijau);margin:14px 0 6px}
+.geser .tjd{min-width:0}.tjd{width:100%;border-collapse:collapse;font-size:.9rem}.tjd th{text-align:left;font-size:.72rem;color:var(--redup);padding:5px 6px;border-bottom:2px solid #dfe8e4}.tjd td{padding:7px 6px;border-bottom:1px solid #edf1ef}.tjd .n{text-align:center;width:52px}.tjd tr.terisi{background:#eef8f2}.tjd tr.kso td{color:#9aa8a2;font-size:.82rem}.tjd tr.ktr td{background:#f4f6f5;color:var(--redup)}
 .jd{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #edf1ef}
 .jd:last-child{border:0}
 .jd .jm{min-width:64px;font-weight:700;color:var(--hijau)}
@@ -832,13 +833,24 @@ function jadwalRender() {
   jadwalInfo();
 }
 function jadwalRingkasHtml() {
+  var isi = {}, n = 0, kosong = 0;
+  S.jadwal.filter(function (j) { return j.guruId === S.saya.id; }).forEach(function (b) {
+    var p = String(b.jam).split('-'), a = parseInt(p[0], 10), z = parseInt(p[1] || p[0], 10);
+    for (var k = a; k <= z; k++) isi[b.hari + '|' + k] = b;
+  });
   var per = HARI.map(function (hr) {
-    var jd = S.jadwal.filter(function (j) { return j.hari === hr; }).sort(byJam);
-    return jd.length ? '<div class="hari">' + hr + '</div>' + jd.map(function (j) {
-      return '<div class="jd"><span class="jm">Jam ' + h(j.jam) + '</span><span class="ket"><b>' + h(j.kelas) + '</b> · ' + h(pendek(j.mapel)) + '<div class="redup kecil">' + h(j.mulai) + '–' + h(j.selesai) + '</div></span></div>';
-    }).join('') : '';
+    var sl = (S.jam || []).filter(function (x) { return x.hari === hr; });
+    if (!sl.length) return '';
+    var baris = sl.map(function (x) {
+      if (x.ket) return '<tr class="ktr"><td class="n">' + h(x.jam) + '</td><td>' + h(x.mulai) + '</td><td>' + h(x.selesai) + '</td><td colspan="2"><i>' + h(x.ket) + '</i></td></tr>';
+      var b = isi[hr + '|' + x.jam];
+      if (b) { n++; return '<tr class="terisi"><td class="n"><b>' + h(x.jam) + '</b></td><td>' + h(x.mulai) + '</td><td>' + h(x.selesai) + '</td><td>' + h(pendek(b.mapel)) + '</td><td><b>' + h(b.kelas) + '</b></td></tr>'; }
+      kosong++; return '<tr class="kso"><td class="n">' + h(x.jam) + '</td><td>' + h(x.mulai) + '</td><td>' + h(x.selesai) + '</td><td colspan="2">kosong</td></tr>';
+    }).join('');
+    return '<div class="hari">' + hr.toUpperCase() + '</div><div class="geser"><table class="tjd"><tr><th class="n">Jam ke</th><th>Mulai</th><th>Selesai</th><th>Mapel</th><th>Kelas</th></tr>' + baris + '</table></div>';
   }).join('');
-  return '<div class="kartu" style="margin-top:14px"><div class="judul" style="margin-bottom:4px"><h3>Jadwal tersimpan</h3><button class="btn kc sek noprint" onclick="window.print()">Cetak</button></div>' + (per || '<div class="kosong">Belum ada jadwal tersimpan.</div>') + '</div>';
+  return '<div class="kartu" style="margin-top:14px"><div class="judul" style="margin-bottom:4px"><h3>Jadwal mengajar</h3><button class="btn kc sek noprint" onclick="window.print()">Cetak</button></div>' +
+    '<div class="redup kecil" style="margin-bottom:6px"><b>' + n + '</b> jam mengajar \u00b7 <b>' + kosong + '</b> jam kosong</div>' + (n ? per : '<div class="kosong">Belum ada jadwal tersimpan.</div>') + '</div>';
 }
 function jadwalIsi(key, f, v) {
   var c = S.ctx.jadwal; c.edit[key] = c.edit[key] || { m: '', k: '' };
