@@ -1061,11 +1061,31 @@ async function imIndukMuat() {
   var ik = function (a) { return a.sort(function (x, y) { return x.nama.localeCompare(y.nama, 'id'); }); };
   $('imInduk').innerHTML = '<div class="kartu"><h3 style="margin-bottom:4px">Jadwal induk: ' + r.induk.length + ' guru</h3>' +
     '<p class="redup kecil" style="margin:0 0 8px">Jadwal induk menjadi patokan: jadwal guru yang namanya ada di sini <b>otomatis disamakan</b> setiap guru masuk, dan tidak bisa diubah guru. Akun baru dengan nama yang cocok langsung mendapat jadwalnya.</p>' +
-    (tunggu.length ? '<b class="kecil">Menunggu akun (' + tunggu.length + ')</b><div style="margin:4px 0 10px">' + ik(tunggu).map(function (x) { return '<span class="lencana nt" style="margin:2px">' + h(x.nama) + '</span>'; }).join('') + '</div>' : '') +
+    '<div style="margin:0 0 10px"><button class="btn" id="sbBtn" onclick="indukSebar()">Bagikan jadwal ke semua akun sekarang</button> <span id="sbInfo" class="redup kecil"></span></div>' +
+    (tunggu.length ? '<b class="kecil">Menunggu akun (' + tunggu.length + ') \u2014 jika guru sudah punya akun dengan nama berbeda, hubungkan:</b><div style="margin:4px 0 10px">' + ik(tunggu).map(function (x) {
+      return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap"><span class="lencana nt">' + h(x.nama) + '</span><select id="hb_' + h(x.kunci) + '" style="width:auto;max-width:220px"><option value="">pilih akun\u2026</option>' + r.tanpaInduk.map(function (g) { return '<option value="' + h(g.id) + '">' + h(g.nama) + '</option>'; }).join('') + '</select><button class="btn kc sek" onclick="indukHubungkan(\'' + h(x.kunci) + '\')">Hubungkan</button></div>';
+    }).join('') + '</div>' : '') +
     (r.tanpaInduk.length ? '<b class="kecil">Akun aktif tanpa jadwal induk (' + r.tanpaInduk.length + ') \u2014 boleh mengisi jadwal sendiri</b><div style="margin:4px 0 10px">' + ik(r.tanpaInduk).map(function (x) { return '<span class="lencana no2" style="margin:2px">' + h(x.nama) + '</span>'; }).join('') + '</div>' : '<div class="redup kecil">Semua akun aktif sudah tercakup jadwal induk.</div>') +
     (r.induk.length ? '<details style="margin-top:8px"><summary class="kecil" style="cursor:pointer">Daftar jadwal induk</summary><div class="geser"><table><tr><th>Nama</th><th class="n">Jam</th><th>Akun</th><th></th></tr>' + ik(r.induk).map(function (x) {
-      return '<tr><td>' + h(x.nama) + '</td><td class="n">' + x.jam + '</td><td>' + (x.punyaAkun ? 'ada' : 'menunggu') + '</td><td><button class="btn kc sek" onclick="indukLepas(\'' + h(x.kunci) + '\')">Lepas</button></td></tr>';
+      return '<tr><td>' + h(x.nama) + '</td><td class="n">' + x.jam + '</td><td>' + (x.punyaAkun ? h(x.akunNama) : 'menunggu') + '</td><td><button class="btn kc sek" onclick="indukLepas(\'' + h(x.kunci) + '\')">Lepas</button></td></tr>';
     }).join('') + '</table></div></details>' : '') + '</div>';
+}
+async function indukHubungkan(kunci) {
+  var sel = $('hb_' + kunci), id = sel && sel.value;
+  if (!id) { toast('Pilih akun guru dahulu.'); return; }
+  var r = await jalan(function () { return call('indukHubungkan', { kunci: kunci, guruId: id }); });
+  if (r) { toast('Jadwal dibagikan ke ' + r.nama + '.'); imIndukMuat(); }
+}
+async function indukSebar() {
+  var r0 = await jalan(function () { return call('indukInfo', {}); }); if (!r0) return;
+  var ada = r0.induk.filter(function (x) { return x.punyaAkun; }).map(function (x) { return x.kunci; }), ok = 0;
+  for (var i = 0; i < ada.length; i += 6) {
+    var b = ada.slice(i, i + 6);
+    $('sbInfo').textContent = 'Membagikan ' + Math.min(i + 6, ada.length) + ' / ' + ada.length + '\u2026';
+    var r = await jalan(function () { return call('indukSebar', { kunci: b }); }); if (!r) return;
+    ok += r.ok;
+  }
+  toast('Jadwal dibagikan ke ' + ok + ' akun guru.'); imIndukMuat();
 }
 async function indukLepas(kunci) {
   if (!confirm('Lepaskan guru ini dari jadwal induk? Jadwalnya tetap, tetapi guru boleh mengubahnya sendiri dan tidak lagi disamakan otomatis.')) return;
