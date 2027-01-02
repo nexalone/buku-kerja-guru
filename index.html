@@ -922,8 +922,8 @@ async function gantiSandi() {
 /* ---------- admin ---------- */
 VIEWS.admin = async function () {
   var c = S.ctx.admin = S.ctx.admin || { tab: 'monitor' };
-  var t = tabs([['monitor', 'Monitoring'], ['guru', 'Guru'], ['siswa', 'Siswa'], ['cek', 'Cek Jadwal'], ['jam', 'Jam Pelajaran'], ['set', 'Pengaturan']], c.tab, 'adminTab');
-  var f = { monitor: adMonitor, guru: adGuru, siswa: adSiswa, cek: adCek, jam: adJam, set: adSet }[c.tab];
+  var t = tabs([['monitor', 'Monitoring'], ['guru', 'Guru'], ['siswa', 'Siswa'], ['cek', 'Cek Jadwal'], ['impor', 'Impor Jadwal'], ['jam', 'Jam Pelajaran'], ['set', 'Pengaturan']], c.tab, 'adminTab');
+  var f = { monitor: adMonitor, guru: adGuru, siswa: adSiswa, cek: adCek, impor: adImpor, jam: adJam, set: adSet }[c.tab];
   main(t + '<div id="adBody"></div>');
   await f();
 };
@@ -1040,6 +1040,64 @@ async function adCek() {
       var kl = Array.from(new Set(g.rows.map(function (r) { return r[3]; }))).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
       return '<tr><td>' + h(g.nama) + '</td><td class="n">' + g.rows.length + '</td><td class="n">' + h(kl.join(', ')) + '</td></tr>';
     }).join('') + '</table></div>');
+}
+function adImpor() {
+  adBody('<div class="kartu"><h3 style="margin-bottom:6px">Impor jadwal dari aSc Timetables</h3>' +
+    '<p class="redup kecil" style="margin:0 0 8px">Pilih berkas CSV jadwal (kolom: <b>nama guru; hari; jam; kelas; mapel</b>) atau tempel isinya. Guru dicocokkan dengan akun berdasarkan nama (gelar dan huruf besar/kecil diabaikan). Jadwal lama guru yang diimpor <b>diganti</b>.</p>' +
+    '<input type="file" id="imFile" accept=".csv,.txt,text/csv,text/plain" onchange="imBaca(this)"><textarea id="imTeks" style="min-height:120px;margin-top:8px;font:12px/1.4 ui-monospace,monospace" wrap="off" oninput="imRingkas()" placeholder="nama;hari;jam;kelas;mapel"></textarea>' +
+    '<div id="imInfo" class="redup kecil" style="margin:8px 0"></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="imAkun" checked style="width:auto"> Buat akun otomatis untuk guru yang belum punya akun (kata sandi sementara ditampilkan sekali)</label>' +
+    '<button class="btn" id="imGo" onclick="imJalan()" disabled>Impor jadwal</button><div id="imHasil"></div></div>');
+}
+function imBaca(el) {
+  var f = el.files && el.files[0]; if (!f) return;
+  var r = new FileReader(); r.onload = function () { $('imTeks').value = String(r.result || '').replace(/^\uFEFF/, ''); imRingkas(); }; r.readAsText(f, 'utf-8');
+}
+var HARI_IMP = { senin: 'Senin', selasa: 'Selasa', rabu: 'Rabu', kamis: 'Kamis', jumat: 'Jumat', "jum'at": 'Jumat', sabtu: 'Sabtu' };
+function imParse() {
+  var peta = {}, urut = [], sebagian = 0, lewati = 0;
+  String($('imTeks').value || '').split(/\r?\n/).forEach(function (ln) {
+    if (!ln.trim()) return;
+    var c = ln.split(ln.indexOf('\t') >= 0 ? '\t' : ln.indexOf(';') >= 0 ? ';' : ',').map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
+    var hari = HARI_IMP[String(c[1] || '').toLowerCase()];
+    if (c.length < 5 || !hari || !/^\d+$/.test(c[2] || '')) { if (!/^nama/i.test(c[0] || '')) lewati++; return; }
+    if (!peta[c[0]]) { peta[c[0]] = []; urut.push(c[0]); }
+    peta[c[0]].push([hari, c[2], mapelBaku(c[4]), c[3].toUpperCase()]); sebagian++;
+  });
+  return { guru: urut.map(function (n) { return { nama: n, baris: peta[n] }; }), jam: sebagian, lewati: lewati };
+}
+function imRingkas() {
+  var p = imParse();
+  $('imInfo').textContent = p.guru.length ? p.guru.length + ' guru, ' + p.jam + ' jam mengajar terbaca' + (p.lewati ? ' (' + p.lewati + ' baris dilewati)' : '') + '.' : 'Belum ada data yang terbaca.';
+  $('imGo').disabled = !p.guru.length;
+}
+async function imJalan() {
+  var p = imParse(), buat = $('imAkun').checked, laporan = [], akun = [], go = $('imGo');
+  if (!p.guru.length) return;
+  if (!confirm('Impor jadwal ' + p.guru.length + ' guru? Jadwal lama mereka akan diganti.')) return;
+  go.disabled = true;
+  for (var i = 0; i < p.guru.length; i += 6) {
+    $('imHasil').innerHTML = '<div class="redup kecil" style="margin-top:10px">Memproses ' + Math.min(i + 6, p.guru.length) + ' dari ' + p.guru.length + ' guru\u2026</div>';
+    var r = await jalan(function () { return call('jadwalImpor', { guru: p.guru.slice(i, i + 6), buatAkun: buat }); });
+    if (!r) { go.disabled = false; imLaporan(laporan, akun, true); return; }
+    laporan = laporan.concat(r.laporan); akun = akun.concat(r.akunBaru);
+  }
+  go.disabled = false; await muatUlang(); imLaporan(laporan, akun, false);
+}
+var IM_AKUN = [];
+function imLaporan(lap, akun, putus) {
+  IM_AKUN = akun;
+  var ok = lap.filter(function (x) { return x.status === 'ok'; }), gagal = lap.filter(function (x) { return x.status !== 'ok'; });
+  var html = '<div class="catatan" style="margin-top:12px"><b>' + ok.length + ' guru</b> berhasil diimpor (' + ok.reduce(function (a, x) { return a + x.jam; }, 0) + ' jam mengajar).' + (putus ? ' <b>Proses terhenti</b>; ulangi, data yang sudah masuk aman ditimpa ulang.' : '') + '</div>';
+  if (gagal.length) html += '<div class="kartu" style="border-color:#e8b4ad"><b>Perlu perhatian</b><ul>' + gagal.map(function (x) { return '<li>' + h(x.nama) + ': ' + h(x.status) + '</li>'; }).join('') + '</ul></div>';
+  if (akun.length) html += '<div class="kartu"><b>' + akun.length + ' akun baru</b> \u2014 kata sandi sementara hanya tampil sekali. Simpan atau cetak sekarang; guru diminta menggantinya saat masuk pertama.' +
+    '<div style="margin:8px 0"><button class="btn kc" onclick="imUnduhAkun()">Unduh CSV</button> <button class="btn kc sek" onclick="window.print()">Cetak</button></div>' +
+    '<div class="geser"><table><tr><th>Nama</th><th>Username</th><th>Kata sandi</th></tr>' + akun.map(function (a) { return '<tr><td>' + h(a.nama) + '</td><td>' + h(a.username) + '</td><td><b>' + h(a.sandi) + '</b></td></tr>'; }).join('') + '</table></div></div>';
+  $('imHasil').innerHTML = html;
+}
+function imUnduhAkun() {
+  var t = '\uFEFFnama;username;kata sandi sementara\n' + IM_AKUN.map(function (a) { return [a.nama, a.username, a.sandi].join(';'); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'akun_guru_baru.csv'; a.click();
 }
 function adJam() {
   var tsv = ['HARI\tJAM KE\tMULAI\tSELESAI\tMAPEL\tKELAS'].concat(S.jam.map(function (x) { return [x.hari.toUpperCase(), x.jam, x.mulai + ':00', x.selesai + ':00', '', x.ket].join('\t'); })).join('\n');
