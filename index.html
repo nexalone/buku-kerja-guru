@@ -644,7 +644,7 @@ function nilaiRender() {
 function nilaiDaftarHtml() {
   var c = S.ctx.nilai;
   var urut = c.daftar.slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
-  return '<div class="judul"><h3>Penilaian ' + h(c.kelas) + ' · ' + h(pendek(c.mapel)) + '</h3><button class="btn kc" onclick="nilaiBaru()">+ Penilaian baru</button></div>' +
+  return '<div class="judul"><h3>Penilaian ' + h(c.kelas) + ' · ' + h(pendek(c.mapel)) + '</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn kc sek" onclick="nilaiBaru(true)">Impor dari Google Form</button><button class="btn kc" onclick="nilaiBaru()">+ Penilaian baru</button></div></div>' +
     (urut.length ? urut.map(function (n) {
       var v = Object.keys(n.data).map(function (k) { return n.data[k]; }), rata = v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0;
       return '<div class="kartu"><div class="baris" style="align-items:center"><div style="flex:3 1 200px"><b>' + h(n.judul) + '</b><div class="redup kecil">' + h(JENIS_NAMA[n.jenis]) + ' · ' + tglPendek(n.tanggal) + ' · terisi ' + v.length + '/' + siswaKelas(c.kelas).length + ' siswa' + (v.length ? ' · rata-rata ' + rata.toFixed(1) : '') + '</div></div>' +
@@ -657,7 +657,7 @@ function saranJudul(jenis) {
   while (ada(AWALAN[jenis] + n)) n++;
   return AWALAN[jenis] + n;
 }
-function nilaiBaru() { var j = saranJudul('Harian'); S.ctx.nilai.edit = { id: '', jenis: 'Harian', judul: j, saran: j, tanggal: hariIni(), data: {} }; nilaiRender(); }
+function nilaiBaru(form) { var j = saranJudul('Harian'); S.ctx.nilai.edit = { id: '', jenis: 'Harian', judul: j, saran: j, tanggal: hariIni(), data: {}, form: form ? { url: '' } : undefined }; nilaiRender(); if (form) setTimeout(function () { var u = $('fmUrl'); if (u) u.focus(); }, 50); }
 function nilaiJenis(v) {
   var e = S.ctx.nilai.edit; e.jenis = v;
   if (!e.id && (!e.judul.trim() || e.judul === e.saran)) { e.saran = e.judul = saranJudul(v); $('nl_judul').value = e.judul; }
@@ -674,11 +674,69 @@ function nilaiEditor() {
     '<div><label>Judul penilaian <span style="color:var(--A)">*</span></label><input id="nl_judul" maxlength="60" value="' + h(e.judul) + '" placeholder="mis. ASLM1" oninput="S.ctx.nilai.edit.judul=this.value;this.classList.remove(\'salah\')"></div>' +
     '<div><label>Tanggal</label><input type="date" value="' + e.tanggal + '" onchange="S.ctx.nilai.edit.tanggal=this.value"></div></div>' +
     '<div class="redup kecil" style="margin:10px 0 0">Judul wajib diisi dan tidak boleh sama dengan penilaian lain di kelas dan mapel ini. Contoh: ASLM1, ASLM2, ASTS, ASAS, TGS1. Judul tampil di rekap nilai.</div><div class="redup kecil" style="margin:6px 0 10px">Isi nilai 0–100. Kosongkan bila siswa tidak mengikuti. Tekan Enter untuk pindah ke siswa berikutnya.</div>' +
-    (sis.length ? sis.map(function (s, i) {
+    formHtml() + (sis.length ? sis.map(function (s, i) {
       return '<div class="sis"><span class="no">' + (i + 1) + '</span><span class="nm">' + h(s.nama) + '<small>' + h(s.nis) + '</small></span>' +
         '<input class="nl nlin" type="text" inputmode="decimal" autocomplete="off" value="' + (e.data[s.id] === undefined ? '' : e.data[s.id]) + '" oninput="nilaiIsi(\'' + s.id + '\',this.value)" onkeydown="nilaiEnter(event)"></div>';
     }).join('') : '<div class="kosong">Belum ada siswa di kelas ini.</div>') +
     '<div class="baris" style="margin-top:14px"><button class="btn sek" onclick="S.ctx.nilai.edit=null;nilaiRender()">Batal</button><button class="btn" onclick="nilaiSimpan()">Simpan nilai</button></div></div>';
+}
+function formHtml() {
+  var e = S.ctx.nilai.edit, f = e.form || {};
+  var kol = function (id, sel, opsional) { return '<select id="' + id + '" onchange="S.ctx.nilai.edit.form.' + id + '=+this.value">' + (opsional ? '<option value="-1">(tidak ada)</option>' : '') + f.kolom.map(function (k, i) { return '<option value="' + i + '"' + (+sel === i ? ' selected' : '') + '>' + h(k || 'kolom ' + (i + 1)) + '</option>'; }).join('') + '</select>'; };
+  var isi = '<details class="kartu" style="margin:10px 0" open><summary style="cursor:pointer;font-weight:700;color:var(--hijau)">Ambil nilai dari jawaban Google Form</summary>' +
+    '<div class="redup kecil" style="margin:8px 0">Di Google Form buka tab <b>Jawaban</b> &gt; <b>Tautkan ke Spreadsheet</b>, lalu bagikan spreadsheet itu dengan <b>"Siapa saja yang memiliki link"</b> (Pelihat) dan tempel tautannya di sini. Siswa dicocokkan dengan kelas yang dipilih lewat NISN atau nama; nilai kuis berbentuk "8 / 10" otomatis diubah ke skala 100.</div>' +
+    '<div style="display:flex;gap:6px"><input id="fmUrl" placeholder="https://docs.google.com/spreadsheets/d/..." value="' + h(f.url || '') + '" style="flex:1"><button class="btn kc" onclick="formAmbil()">Ambil</button></div>';
+  if (f.kolom) {
+    isi += '<div class="baris" style="margin-top:10px"><div><label>Kolom nama siswa</label>' + kol('cn', f.cn) + '</div><div><label>Kolom nilai/skor</label>' + kol('cs', f.cs) + '</div></div>' +
+      '<div class="baris" style="margin-top:6px"><div><label>Kolom NISN (jika ada)</label>' + kol('cnis', f.cnis, true) + '</div><div><label>Bila ada beberapa jawaban</label><select onchange="S.ctx.nilai.edit.form.dup=this.value"><option value="max"' + (f.dup === 'max' ? ' selected' : '') + '>Ambil tertinggi</option><option value="last"' + (f.dup === 'last' ? ' selected' : '') + '>Ambil terakhir</option></select></div></div>' +
+      '<div class="redup kecil" style="margin:8px 0">' + f.baris.length + ' jawaban terbaca. Contoh: ' + h((f.baris[0] || []).slice(0, 4).join(' | ')) + '</div>' +
+      '<button class="btn" onclick="formMasuk()">Masukkan ke daftar nilai</button>' + (f.lap || '');
+  }
+  return isi + '</details>';
+}
+async function formAmbil() {
+  var e = S.ctx.nilai.edit, url = $('fmUrl').value.trim();
+  if (!url) return toast('Tempel tautan spreadsheet jawaban dulu.', true);
+  var r = await jalan(function () { return call('formAmbil', { url: url }); });
+  if (!r) return;
+  var cari = function (re, skip) { for (var i = 0; i < r.kolom.length; i++) if (re.test(r.kolom[i]) && i !== skip) return i; return -1; };
+  var cn = cari(/nama/i), cs = cari(/skor|nilai|score/i), cnis = cari(/nisn|\bnis\b/i);
+  e.form = { url: url, kolom: r.kolom, baris: r.baris, cn: cn < 0 ? 0 : cn, cs: cs < 0 ? r.kolom.length - 1 : cs, cnis: cnis, dup: 'max', lap: '' };
+  nilaiRender();
+}
+function formAngka(t) {
+  t = String(t || '').trim(); if (!t) return NaN;
+  var m = t.match(/^([\d.,]+)\s*\/\s*([\d.,]+)$/), a = function (x) { return parseFloat(x.replace(',', '.')); };
+  var n = m ? (a(m[2]) > 0 ? a(m[1]) / a(m[2]) * 100 : NaN) : a(t.replace('%', ''));
+  return n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : NaN;
+}
+function formMasuk() {
+  var c = S.ctx.nilai, e = c.edit, f = e.form, sis = siswaKelas(c.kelas);
+  var tk = function (n) { return String(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean); };
+  var kn = function (n) { return tk(n).join(''); };
+  var perNis = {}, perNama = {};
+  sis.forEach(function (s) { perNis[String(s.nis).replace(/\D/g, '')] = s; perNama[kn(s.nama)] = s; });
+  var hasil = {}, tak = [], salah = 0;
+  f.baris.forEach(function (r) {
+    var nama = r[f.cn] || '', n = formAngka(r[f.cs]);
+    if (isNaN(n)) { if (nama) salah++; return; }
+    var s = null, nis = f.cnis >= 0 ? String(r[f.cnis] || '').replace(/\D/g, '') : '';
+    if (nis && perNis[nis]) s = perNis[nis];
+    if (!s) s = perNama[kn(nama)] || null;
+    if (!s) {
+      var A = tk(nama), mirip = A.length ? sis.filter(function (x) { var B = tk(x.nama), k = A.length <= B.length ? [A, B] : [B, A]; return k[0].every(function (w) { return k[1].indexOf(w) >= 0; }); }) : [];
+      if (mirip.length === 1) s = mirip[0];
+    }
+    if (!s) { if (tak.indexOf(nama) < 0) tak.push(nama || '(tanpa nama)'); return; }
+    if (hasil[s.id] === undefined || f.dup === 'last' || n > hasil[s.id]) hasil[s.id] = n;
+  });
+  var jml = Object.keys(hasil).length;
+  Object.keys(hasil).forEach(function (id) { e.data[id] = String(hasil[id]); });
+  var kosong = sis.filter(function (s) { return hasil[s.id] === undefined; }).length;
+  f.lap = '<div class="catatan" style="margin-top:10px"><b>' + jml + ' siswa terisi otomatis</b> dari ' + sis.length + ' siswa kelas ' + h(c.kelas) + (kosong ? ' (' + kosong + ' belum mengirim jawaban)' : '') + '.' +
+    (tak.length ? '<br>Tidak cocok dengan daftar kelas ini (' + tak.length + '): ' + h(tak.slice(0, 15).join(', ')) + (tak.length > 15 ? ', …' : '') + '. Isi manual di bawah bila perlu.' : '') +
+    (salah ? '<br>' + salah + ' jawaban tanpa nilai yang valid dilewati.' : '') + '<br>Periksa lalu tekan <b>Simpan nilai</b>.</div>';
+  nilaiRender(); toast(jml + ' nilai dimasukkan. Jangan lupa Simpan nilai.');
 }
 function nilaiIsi(id, v) { var d = S.ctx.nilai.edit.data; if (v === '') delete d[id]; else d[id] = v; }
 function nilaiEnter(ev) {
