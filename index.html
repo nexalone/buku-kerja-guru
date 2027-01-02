@@ -350,7 +350,7 @@ function keluar(pesan) {
 }
 async function muatUlang() {
   var d = await call('boot');
-  S.saya = d.saya; S.set = d.set; S.siswa = d.siswa; S.jadwal = d.jadwal; S.guru = d.guru; S.pendaftar = d.pendaftar || []; S.peringatan = d.peringatan || ''; S.jam = d.jam || []; S.ampu = d.ampu || []; S.kelasSemua = d.kelas || [];
+  S.saya = d.saya; S.set = d.set; S.siswa = d.siswa; S.jadwal = d.jadwal; S.guru = d.guru; S.pendaftar = d.pendaftar || []; S.peringatan = d.peringatan || ''; S.jam = d.jam || []; S.ampu = d.ampu || []; S.terkunci = !!d.terkunci; S.kelasSemua = d.kelas || [];
 }
 async function mulai() {
   var ok = await jalan(async function () { await muatUlang(); return true; });
@@ -756,6 +756,10 @@ function nilaiCsv() {
 /* ---------- jadwal ---------- */
 VIEWS.jadwal = async function () {
   var c = S.ctx.jadwal = S.ctx.jadwal || { guruId: S.saya.id };
+  if (S.terkunci && c.guruId === S.saya.id && S.saya.peran !== 'admin') {
+    main('<div class="catatan"><b>Jadwal Anda diatur oleh admin</b> (sesuai jadwal induk sekolah) dan otomatis disamakan setiap kali Anda masuk. Jika ada yang keliru, hubungi admin.</div>' + (S.jadwal.length ? jadwalRingkasHtml() : '<div class="kosong-ilu"><b>Belum ada jam mengajar di jadwal Anda.</b></div>'));
+    return;
+  }
   var d = await jalan(function () { return call('jadwalAmbil', { guruId: c.guruId }); });
   if (!d) return;
   c.jam = d.jam; S.jam = d.jam; c.edit = {}; c.kotor = false; c.ampu = d.ampu || [];
@@ -900,7 +904,7 @@ VIEWS.akun = async function () {
     (S.saya.wajibGanti ? '<div class="catatan"><b>Ganti kata sandi sementara Anda sekarang.</b> Sandi ini dibuat admin dan sebaiknya hanya Anda yang tahu.</div>' : '') +
     '<div class="kartu"><b>' + h(S.saya.nama) + '</b><div class="redup kecil">Username: ' + h(S.saya.username) + (S.saya.nip ? ' · NIP ' + h(S.saya.nip) : '') + (S.saya.mapel ? ' · ' + h(S.saya.mapel) : '') + '</div></div>' +
     '<div class="kartu"><h3 style="margin-bottom:10px">Ganti kata sandi</h3><div class="baris"><div><label>Kata sandi lama</label><input id="pl" type="password" autocomplete="current-password"></div><div><label>Kata sandi baru (min. 8 karakter)</label><input id="pb" type="password" autocomplete="new-password"></div></div>' +
-    '<button class="btn" style="margin-top:12px" onclick="gantiSandi()">Simpan kata sandi baru</button></div><div class="kartu" style="border-color:#e8b4ad"><h3 style="margin-bottom:4px;color:var(--A)">Reset data saya</h3><div class="redup kecil" style="margin-bottom:10px">Memulai dari awal: <b>menghapus semua absensi, agenda, nilai, dan jadwal mengajar milik Anda</b> (semua semester). Akun dan data siswa tidak terhapus. Tindakan ini tidak bisa dibatalkan.</div>' +
+    '<button class="btn" style="margin-top:12px" onclick="gantiSandi()">Simpan kata sandi baru</button></div><div class="kartu" style="border-color:#e8b4ad"><h3 style="margin-bottom:4px;color:var(--A)">Reset data saya</h3><div class="redup kecil" style="margin-bottom:10px">Memulai dari awal: <b>menghapus semua absensi, agenda, nilai, dan jadwal mengajar milik Anda</b> (semua semester). Akun dan data siswa tidak terhapus; jadwal yang diatur admin otomatis terpasang kembali. Tindakan ini tidak bisa dibatalkan.</div>' +
     '<label>Kata sandi Anda</label><input id="rs" type="password" autocomplete="current-password" style="max-width:260px"><div style="margin-top:10px"><button class="btn" style="background:var(--A)" onclick="dataReset()">Hapus semua data saya</button></div></div>' +
     '<button class="btn sek" onclick="keluar()">Keluar</button>');
 };
@@ -1043,11 +1047,30 @@ async function adCek() {
 }
 function adImpor() {
   adBody('<div class="kartu"><h3 style="margin-bottom:6px">Impor jadwal dari aSc Timetables</h3>' +
-    '<p class="redup kecil" style="margin:0 0 8px">Pilih berkas CSV jadwal (kolom: <b>nama guru; hari; jam; kelas; mapel</b>) atau tempel isinya. Guru dicocokkan dengan akun berdasarkan nama (gelar dan huruf besar/kecil diabaikan). Jadwal lama guru yang diimpor <b>diganti</b>.</p>' +
+    '<p class="redup kecil" style="margin:0 0 8px">Pilih berkas CSV jadwal (kolom: <b>nama guru; hari; jam; kelas; mapel</b>) atau tempel isinya. Guru dicocokkan dengan akun berdasarkan nama (gelar dan huruf besar/kecil diabaikan). Hasil impor menjadi <b>jadwal induk</b>: jadwal guru otomatis disamakan dengannya dan tidak bisa diubah guru. Jadwal lama guru yang diimpor <b>diganti</b>.</p>' +
     '<input type="file" id="imFile" accept=".csv,.txt,text/csv,text/plain" onchange="imBaca(this)"><textarea id="imTeks" style="min-height:120px;margin-top:8px;font:12px/1.4 ui-monospace,monospace" wrap="off" oninput="imRingkas()" placeholder="nama;hari;jam;kelas;mapel"></textarea>' +
     '<div id="imInfo" class="redup kecil" style="margin:8px 0"></div>' +
     '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="imAkun" checked style="width:auto"> Buat akun otomatis untuk guru yang belum punya akun (kata sandi sementara ditampilkan sekali)</label>' +
-    '<button class="btn" id="imGo" onclick="imJalan()" disabled>Impor jadwal</button><div id="imHasil"></div></div>');
+    '<button class="btn" id="imGo" onclick="imJalan()" disabled>Impor jadwal</button><div id="imHasil"></div></div><div id="imInduk"></div>');
+  imIndukMuat();
+}
+async function imIndukMuat() {
+  var r = await jalan(function () { return call('indukInfo', {}); });
+  if (!r || !$('imInduk')) return;
+  var tunggu = r.induk.filter(function (x) { return !x.punyaAkun; });
+  var ik = function (a) { return a.sort(function (x, y) { return x.nama.localeCompare(y.nama, 'id'); }); };
+  $('imInduk').innerHTML = '<div class="kartu"><h3 style="margin-bottom:4px">Jadwal induk: ' + r.induk.length + ' guru</h3>' +
+    '<p class="redup kecil" style="margin:0 0 8px">Jadwal induk menjadi patokan: jadwal guru yang namanya ada di sini <b>otomatis disamakan</b> setiap guru masuk, dan tidak bisa diubah guru. Akun baru dengan nama yang cocok langsung mendapat jadwalnya.</p>' +
+    (tunggu.length ? '<b class="kecil">Menunggu akun (' + tunggu.length + ')</b><div style="margin:4px 0 10px">' + ik(tunggu).map(function (x) { return '<span class="lencana nt" style="margin:2px">' + h(x.nama) + '</span>'; }).join('') + '</div>' : '') +
+    (r.tanpaInduk.length ? '<b class="kecil">Akun aktif tanpa jadwal induk (' + r.tanpaInduk.length + ') \u2014 boleh mengisi jadwal sendiri</b><div style="margin:4px 0 10px">' + ik(r.tanpaInduk).map(function (x) { return '<span class="lencana no2" style="margin:2px">' + h(x.nama) + '</span>'; }).join('') + '</div>' : '<div class="redup kecil">Semua akun aktif sudah tercakup jadwal induk.</div>') +
+    (r.induk.length ? '<details style="margin-top:8px"><summary class="kecil" style="cursor:pointer">Daftar jadwal induk</summary><div class="geser"><table><tr><th>Nama</th><th class="n">Jam</th><th>Akun</th><th></th></tr>' + ik(r.induk).map(function (x) {
+      return '<tr><td>' + h(x.nama) + '</td><td class="n">' + x.jam + '</td><td>' + (x.punyaAkun ? 'ada' : 'menunggu') + '</td><td><button class="btn kc sek" onclick="indukLepas(\'' + h(x.kunci) + '\')">Lepas</button></td></tr>';
+    }).join('') + '</table></div></details>' : '') + '</div>';
+}
+async function indukLepas(kunci) {
+  if (!confirm('Lepaskan guru ini dari jadwal induk? Jadwalnya tetap, tetapi guru boleh mengubahnya sendiri dan tidak lagi disamakan otomatis.')) return;
+  var r = await jalan(function () { return call('indukHapus', { kunci: kunci }); });
+  if (r) { toast('Dilepas dari jadwal induk.'); imIndukMuat(); }
 }
 function imBaca(el) {
   var f = el.files && el.files[0]; if (!f) return;
@@ -1087,8 +1110,8 @@ async function imJalan() {
 var IM_AKUN = [];
 function imLaporan(lap, akun, putus) {
   IM_AKUN = akun;
-  var ok = lap.filter(function (x) { return x.status === 'ok'; }), gagal = lap.filter(function (x) { return x.status !== 'ok'; });
-  var html = '<div class="catatan" style="margin-top:12px"><b>' + ok.length + ' guru</b> berhasil diimpor (' + ok.reduce(function (a, x) { return a + x.jam; }, 0) + ' jam mengajar).' + (putus ? ' <b>Proses terhenti</b>; ulangi, data yang sudah masuk aman ditimpa ulang.' : '') + '</div>';
+  var ok = lap.filter(function (x) { return x.status === 'ok'; }), tunggu = lap.filter(function (x) { return x.menunggu; }), gagal = lap.filter(function (x) { return x.status !== 'ok' && !x.menunggu; });
+  var html = '<div class="catatan" style="margin-top:12px"><b>' + ok.length + ' guru</b> berhasil diimpor (' + ok.reduce(function (a, x) { return a + x.jam; }, 0) + ' jam mengajar).' + (tunggu.length ? ' ' + tunggu.length + ' guru belum punya akun: jadwalnya tersimpan di jadwal induk dan otomatis terpasang saat akunnya dibuat/disetujui.' : '') + (putus ? ' <b>Proses terhenti</b>; ulangi, data yang sudah masuk aman ditimpa ulang.' : '') + '</div>';
   if (gagal.length) html += '<div class="kartu" style="border-color:#e8b4ad"><b>Perlu perhatian</b><ul>' + gagal.map(function (x) { return '<li>' + h(x.nama) + ': ' + h(x.status) + '</li>'; }).join('') + '</ul></div>';
   if (akun.length) html += '<div class="kartu"><b>' + akun.length + ' akun baru</b> \u2014 kata sandi sementara hanya tampil sekali. Simpan atau cetak sekarang; guru diminta menggantinya saat masuk pertama.' +
     '<div style="margin:8px 0"><button class="btn kc" onclick="imUnduhAkun()">Unduh CSV</button> <button class="btn kc sek" onclick="window.print()">Cetak</button></div>' +
